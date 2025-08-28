@@ -1,0 +1,3105 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Controle de Contabilização</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    
+    <!-- Font Awesome para ícones -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        /* Cores do sistema */
+        :root {
+            --branco: #FFFFFF;
+            --cinza-claro: #D9D9D9;
+            --preto: #000000;
+            --verde-escuro: #234F19;
+            --verde-medio: #4A7A41;
+            --verde-limao: #56DE3E;
+            --azul-neon: #1DF0DA;
+            
+            /* Cores fixas para status dos entregáveis */
+            --status-no-prazo: #2E7D32;
+            --status-concluido: #1976D2;
+            --status-pendente: #F9A825;
+            --status-atrasado: #D32F2F;
+            --status-sem-movimento: #757575;
+        }
+        
+        .bg-verde-escuro { background-color: var(--verde-escuro); }
+        .bg-verde-medio { background-color: var(--verde-medio); }
+        .bg-verde-limao { background-color: var(--verde-limao); }
+        .bg-azul-neon { background-color: var(--azul-neon); }
+        .text-verde-escuro { color: var(--verde-escuro); }
+        .text-verde-medio { color: var(--verde-medio); }
+        .text-verde-limao { color: var(--verde-limao); }
+        .text-azul-neon { color: var(--azul-neon); }
+        .border-verde-escuro { border-color: var(--verde-escuro); }
+        .border-verde-limao { border-color: var(--verde-limao); }
+        
+        /* Status cores fixas */
+        .status-no-prazo-bg { background-color: var(--status-no-prazo); }
+        .status-concluido-bg { background-color: var(--status-concluido); }
+        .status-pendente-bg { background-color: var(--status-pendente); }
+        .status-atrasado-bg { background-color: var(--status-atrasado); }
+        .status-sem-movimento-bg { background-color: var(--status-sem-movimento); }
+        
+        .animate-spin {
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        
+        .gradient-bg {
+            background: linear-gradient(135deg, var(--verde-escuro), var(--verde-medio));
+        }
+        
+        .gradient-accent {
+            background: linear-gradient(135deg, var(--verde-limao), var(--azul-neon));
+        }
+        
+        .hidden { display: none !important; }
+        .show { display: block !important; }
+        
+        /* Animações */
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .hover-scale {
+            transition: transform 0.2s ease;
+        }
+        
+        .hover-scale:hover {
+            transform: scale(1.02);
+        }
+        
+        /* Cards modernos */
+        .modern-card {
+            background: var(--branco);
+            border: 1px solid var(--cinza-claro);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            transition: all 0.3s ease;
+        }
+        
+        .modern-card:hover {
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            transform: translateY(-2px);
+        }
+        
+        /* Avatar styles */
+        .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            object-fit: cover;
+            background: linear-gradient(135deg, var(--verde-limao), var(--azul-neon));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+        
+        .avatar-lg {
+            width: 80px;
+            height: 80px;
+            font-size: 1.5rem;
+        }
+
+        /* Sidebar styles */
+        .sidebar {
+            width: 250px;
+            background: var(--branco);
+            border-right: 2px solid var(--verde-escuro);
+            height: 100vh;
+            position: fixed;
+            left: 0;
+            top: 0;
+            z-index: 40;
+            overflow-y: auto;
+        }
+
+        .main-content {
+            margin-left: 250px;
+            min-height: 100vh;
+        }
+        
+        /* Responsivo */
+        @media (max-width: 768px) {
+            .desktop-only { display: none; }
+            .mobile-responsive { font-size: 0.875rem; }
+            .sidebar { transform: translateX(-100%); }
+            .main-content { margin-left: 0; }
+        }
+        
+        /* Estilos para impressão */
+        @media print {
+            .no-print { display: none !important; }
+            .print-only { display: block !important; }
+            body { background: white !important; color: black !important; }
+            .sidebar { display: none !important; }
+            .main-content { margin-left: 0 !important; }
+        }
+        
+        .print-only { display: none; }
+        
+        /* Menu item ativo */
+        .menu-item-active {
+            background-color: var(--verde-limao);
+            color: var(--verde-escuro);
+            border-radius: 8px;
+        }
+
+        .menu-item {
+            transition: all 0.2s ease;
+        }
+
+        .menu-item:hover {
+            background-color: rgba(86, 222, 62, 0.1);
+            color: var(--verde-escuro);
+            border-radius: 8px;
+        }
+
+        /* Estilos para empresas inativas */
+        .empresa-inativa {
+            opacity: 0.6;
+            background-color: #f9fafb;
+        }
+
+        .entregavel-bloqueado {
+            background-color: #f3f4f6;
+            border: 1px dashed #d1d5db;
+            opacity: 0.5;
+        }
+
+        .aviso-inativacao {
+            background: linear-gradient(135deg, #fef3c7, #fde68a);
+            border: 1px solid #f59e0b;
+            color: #92400e;
+        }
+
+        /* Status online/offline */
+        .status-online {
+            position: relative;
+        }
+
+        .status-online::after {
+            content: '';
+            position: absolute;
+            top: -2px;
+            right: -2px;
+            width: 12px;
+            height: 12px;
+            background: #10b981;
+            border: 2px solid white;
+            border-radius: 50%;
+            box-shadow: 0 0 0 2px #e5e7eb;
+        }
+
+        .user-list-item {
+            background: rgba(255, 255, 255, 0.9);
+            border: 1px solid #e5e7eb;
+            backdrop-filter: blur(10px);
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Indicador de Status da Conexão -->
+    <div id="connection-status" class="fixed top-4 right-4 z-50 no-print">
+        <div id="status-indicator" class="bg-white px-3 py-2 rounded-full shadow-md border border-gray-200 flex items-center gap-2">
+            <div id="connection-dot" class="w-3 h-3 rounded-full bg-green-500 animate-pulse"></div>
+            <span id="connection-text" class="text-xs font-medium text-gray-600">Online</span>
+            <span id="users-count" class="text-xs text-gray-400">• 1 usuário</span>
+        </div>
+    </div>
+
+    <!-- TELA DE LOGIN -->
+    <div id="login-screen" class="min-h-screen flex items-center justify-center py-12 px-4" style="background: linear-gradient(135deg, #f0fdf4, #dcfce7, #bbf7d0);">
+        <div class="max-w-md w-full space-y-8">
+            <!-- Logo e Título -->
+            <div class="text-center">
+                <div class="flex justify-center items-center mb-6">
+                    <div id="login-logo-container" class="logo-container">
+                        <div class="gradient-bg p-4 rounded-xl">
+                            <i class="fas fa-calculator text-white text-3xl"></i>
+                        </div>
+                    </div>
+                </div>
+                <h2 class="text-4xl font-bold text-verde-escuro mb-2">Sistema de Controle</h2>
+                <h3 class="text-2xl font-semibold text-verde-medio mb-4">de Contabilização</h3>
+                <p class="mt-2 text-sm text-gray-600">Acesso ao Sistema</p>
+                <p class="mt-1 text-xs text-gray-500">Faça login para continuar</p>
+            </div>
+            
+            <!-- Formulário de Login -->
+            <form id="login-form" class="mt-8 space-y-6">
+                <div class="space-y-4">
+                    <div>
+                        <label for="email" class="block text-sm font-medium text-gray-700 mb-2">Email</label>
+                        <div class="relative">
+                            <input 
+                                id="email" 
+                                name="email" 
+                                type="email" 
+                                required
+                                class="w-full px-4 py-3 pl-12 border border-gray-300 rounded-xl focus:ring-2 focus:ring-verde-limao focus:border-transparent transition-all"
+                                placeholder="Digite seu email"
+                            >
+                            <i class="fas fa-envelope absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label for="password" class="block text-sm font-medium text-gray-700 mb-2">Senha</label>
+                        <div class="relative">
+                            <input 
+                                id="password" 
+                                name="password" 
+                                type="password" 
+                                required
+                                class="w-full px-4 py-3 pl-12 pr-12 border border-gray-300 rounded-xl focus:ring-2 focus:ring-verde-limao focus:border-transparent transition-all"
+                                placeholder="Digite sua senha"
+                            >
+                            <i class="fas fa-lock absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                            <button type="button" id="toggle-password" class="absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Mensagem de Erro -->
+                <div id="login-error" class="hidden bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-xl text-center">
+                    <strong>Erro:</strong> <span id="error-message"></span>
+                </div>
+
+                <!-- Botão de Login -->
+                <button 
+                    type="submit" 
+                    id="login-btn"
+                    class="w-full flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-xl text-white gradient-bg hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-verde-limao transition-all duration-200 shadow-lg"
+                >
+                    <span id="login-text">Entrar no Sistema</span>
+                    <div id="login-spinner" class="hidden ml-2">
+                        <div class="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                    </div>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ÁREA PRINCIPAL DO SISTEMA -->
+    <div id="main-system" class="hidden">
+        <!-- Sidebar -->
+        <aside class="sidebar no-print">
+            <!-- Logo no topo -->
+            <div class="p-6 border-b border-gray-200">
+                <div class="gradient-bg p-3 rounded-xl text-center">
+                    <i class="fas fa-calculator text-white text-2xl"></i>
+                </div>
+                <div class="text-center mt-3">
+                    <h3 class="text-lg font-bold text-verde-escuro">Sistema de Controle</h3>
+                    <p class="text-sm text-verde-medio">de Contabilização</p>
+                    <div class="flex items-center justify-center mt-2 text-xs text-gray-500">
+                        <div class="w-2 h-2 bg-green-500 rounded-full animate-pulse mr-1"></div>
+                        Multi-usuário Online
+                    </div>
+                </div>
+            </div>
+
+            <!-- Menu de navegação -->
+            <nav class="p-4">
+                <ul class="space-y-2">
+                    <li>
+                        <button onclick="showTab('dashboard')" id="menu-dashboard" class="menu-item menu-item-active w-full text-left px-4 py-3 flex items-center">
+                            <i class="fas fa-chart-bar mr-3"></i>
+                            Dashboard
+                        </button>
+                    </li>
+                    <li>
+                        <button onclick="showTab('empresas')" id="menu-empresas" class="menu-item w-full text-left px-4 py-3 text-gray-600 flex items-center">
+                            <i class="fas fa-building mr-3"></i>
+                            Empresas
+                        </button>
+                    </li>
+                    <li>
+                        <button onclick="showTab('entregaveis')" id="menu-entregaveis" class="menu-item w-full text-left px-4 py-3 text-gray-600 flex items-center">
+                            <i class="fas fa-calendar mr-3"></i>
+                            Entregáveis
+                        </button>
+                    </li>
+                    <li>
+                        <button onclick="showTab('usuarios')" id="menu-usuarios" class="menu-item w-full text-left px-4 py-3 text-gray-600 flex items-center hidden">
+                            <i class="fas fa-users mr-3"></i>
+                            Usuários
+                        </button>
+                    </li>
+                    <li>
+                        <button onclick="showTab('auditoria')" id="menu-auditoria" class="menu-item w-full text-left px-4 py-3 text-gray-600 flex items-center hidden">
+                            <i class="fas fa-history mr-3"></i>
+                            Auditoria
+                        </button>
+                    </li>
+                    <li>
+                        <button onclick="showTab('configuracoes')" id="menu-configuracoes" class="menu-item w-full text-left px-4 py-3 text-gray-600 flex items-center">
+                            <i class="fas fa-cog mr-3"></i>
+                            Configurações
+                        </button>
+                    </li>
+                    <li>
+                        <button onclick="showTab('relatorios')" id="menu-relatorios" class="menu-item w-full text-left px-4 py-3 text-gray-600 flex items-center">
+                            <i class="fas fa-file-alt mr-3"></i>
+                            Relatórios
+                        </button>
+                    </li>
+                </ul>
+            </nav>
+
+            <!-- Informações do usuário -->
+            <div class="absolute bottom-0 left-0 right-0 p-4 border-t border-gray-200 bg-white">
+                <div class="relative">
+                    <button id="user-menu-btn" class="w-full flex items-center space-x-3 p-2 rounded-xl hover:bg-gray-100 transition-colors">
+                        <div id="user-avatar" class="avatar status-online">
+                            <!-- Avatar será inserido aqui -->
+                        </div>
+                        <div class="text-left flex-1">
+                            <div id="user-name" class="text-sm font-medium text-gray-900 truncate"></div>
+                            <div id="user-role" class="text-xs text-gray-600 truncate"></div>
+                        </div>
+                        <i class="fas fa-chevron-up text-gray-400"></i>
+                    </button>
+                    
+                    <!-- Menu Dropdown -->
+                    <div id="user-dropdown" class="hidden absolute bottom-full left-0 right-0 mb-2 bg-white rounded-xl shadow-lg border border-gray-200">
+                        <div class="py-1">
+                            <button class="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 w-full text-left rounded-t-xl">
+                                <i class="fas fa-user w-4 h-4 mr-3"></i>
+                                Perfil
+                            </button>
+                            <hr class="my-1">
+                            <button id="logout-btn" class="flex items-center px-4 py-2 text-sm text-red-600 hover:bg-red-50 w-full text-left rounded-b-xl">
+                                <i class="fas fa-sign-out-alt w-4 h-4 mr-3"></i>
+                                Sair
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Conteúdo principal -->
+        <div class="main-content">
+            <!-- Header -->
+            <header class="bg-white shadow-lg border-b-2 border-verde-escuro">
+                <div class="px-6 py-6">
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <h1 class="text-2xl font-bold text-verde-escuro">Sistema de Controle de Contabilização</h1>
+                            <p class="text-sm text-verde-medio">Multi-usuário Online</p>
+                        </div>
+                        <div class="text-right text-sm text-gray-600">
+                            <div id="current-date"></div>
+                            <div class="text-xs text-verde-limao flex items-center">
+                                <div class="w-2 h-2 bg-green-500 rounded-full animate-pulse mr-1"></div>
+                                Sistema Online
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Conteúdo das páginas -->
+            <div class="p-6">
+                <!-- DASHBOARD -->
+                <div id="content-dashboard" class="tab-content fade-in">
+                    <!-- Welcome Card -->
+                    <div class="p-6 rounded-2xl border shadow-lg bg-white mb-8 gradient-bg text-white">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h2 class="text-2xl font-bold mb-2">
+                                    Bem-vindo(a), <span id="welcome-name"></span>!
+                                </h2>
+                                <p class="opacity-90 mt-1">
+                                    Perfil: <span id="welcome-profile" class="font-semibold"></span> | 
+                                    Sessão: <span class="font-mono text-verde-limao">Online</span>
+                                </p>
+                                <p class="opacity-80 text-sm mt-1">
+                                    Sistema multi-usuário ativo | <span id="active-users-count">1 usuário</span> conectado(s)
+                                </p>
+                            </div>
+                            <div class="text-right text-sm opacity-80">
+                                <div class="mb-1" id="welcome-date"></div>
+                                <div class="text-xs text-verde-limao flex items-center justify-end">
+                                    <div class="w-2 h-2 bg-green-300 rounded-full animate-pulse mr-1"></div>
+                                    Sistema Colaborativo
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Cards de Estatísticas -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
+                        <div class="modern-card hover-scale p-4 rounded-2xl border">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-xs font-medium text-gray-600">No Prazo</p>
+                                    <p class="text-2xl font-bold text-gray-900" id="stat-no-prazo">0</p>
+                                    <p class="text-xs text-gray-500 mt-1">Entregáveis em dia</p>
+                                </div>
+                                <div class="p-3 status-no-prazo-bg rounded-full">
+                                    <i class="fas fa-check-circle text-white"></i>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="modern-card hover-scale p-4 rounded-2xl border">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-xs font-medium text-gray-600">Concluídos</p>
+                                    <p class="text-2xl font-bold text-gray-900" id="stat-concluido">0</p>
+                                    <p class="text-xs text-gray-500 mt-1">Finalizados</p>
+                                </div>
+                                <div class="p-3 status-concluido-bg rounded-full">
+                                    <i class="fas fa-check-circle text-white"></i>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="modern-card hover-scale p-4 rounded-2xl border">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-xs font-medium text-gray-600">Pendentes</p>
+                                    <p class="text-2xl font-bold text-gray-900" id="stat-pendente">0</p>
+                                    <p class="text-xs text-gray-500 mt-1">Aguardando</p>
+                                </div>
+                                <div class="p-3 status-pendente-bg rounded-full">
+                                    <i class="fas fa-clock text-white"></i>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="modern-card hover-scale p-4 rounded-2xl border">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-xs font-medium text-gray-600">Atrasados</p>
+                                    <p class="text-2xl font-bold text-gray-900" id="stat-atrasado">0</p>
+                                    <p class="text-xs text-gray-500 mt-1">Fora do prazo</p>
+                                </div>
+                                <div class="p-3 status-atrasado-bg rounded-full">
+                                    <i class="fas fa-times-circle text-white"></i>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="modern-card hover-scale p-4 rounded-2xl border">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-xs font-medium text-gray-600">Sem Movimento</p>
+                                    <p class="text-2xl font-bold text-gray-900" id="stat-sem-movimento">0</p>
+                                    <p class="text-xs text-gray-500 mt-1">Sem atividade</p>
+                                </div>
+                                <div class="p-3 status-sem-movimento-bg rounded-full">
+                                    <i class="fas fa-minus text-white"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Gráficos -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                        <!-- Gráfico de Regime Tributário -->
+                        <div class="modern-card p-6 rounded-2xl">
+                            <h3 class="text-lg font-semibold mb-4 text-gray-900 flex items-center">
+                                <i class="fas fa-chart-pie mr-2 text-verde-escuro"></i>
+                                Distribuição por Regime Tributário
+                            </h3>
+                            <div class="h-64">
+                                <canvas id="regimeChart"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Gráfico de Status dos Entregáveis -->
+                        <div class="modern-card p-6 rounded-2xl">
+                            <h3 class="text-lg font-semibold mb-4 text-gray-900 flex items-center">
+                                <i class="fas fa-chart-doughnut mr-2 text-verde-medio"></i>
+                                Status dos Entregáveis
+                            </h3>
+                            <div class="h-64">
+                                <canvas id="statusChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Cards Resumo -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+                        <div class="modern-card hover-scale p-6 rounded-2xl">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-xs font-medium text-gray-600">Total de Empresas</p>
+                                    <p class="text-2xl font-bold text-gray-900" id="total-empresas">0</p>
+                                </div>
+                                <i class="fas fa-building text-3xl text-verde-escuro"></i>
+                            </div>
+                        </div>
+
+                        <div class="modern-card hover-scale p-6 rounded-2xl">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-xs font-medium text-gray-600">Empresas Ativas</p>
+                                    <p class="text-2xl font-bold text-gray-900" id="empresas-ativas">0</p>
+                                </div>
+                                <i class="fas fa-users text-3xl text-verde-medio"></i>
+                            </div>
+                        </div>
+
+                        <div class="modern-card hover-scale p-6 rounded-2xl">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-xs font-medium text-gray-600">Taxa de Cumprimento</p>
+                                    <p class="text-2xl font-bold text-gray-900" id="taxa-cumprimento">0%</p>
+                                </div>
+                                <i class="fas fa-chart-line text-3xl text-verde-limao"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Resumo Mensal -->
+                    <div class="modern-card p-6 rounded-2xl">
+                        <div class="flex items-center justify-between mb-6">
+                            <h3 class="text-lg font-semibold text-gray-900 flex items-center">
+                                <i class="fas fa-calendar-alt mr-2 text-azul-neon"></i>
+                                Resumo Mensal de Entregáveis
+                            </h3>
+                            <div class="flex items-center gap-4">
+                                <select id="ano-resumo" class="px-3 py-1 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-verde-limao">
+                                    <option value="2025">2025</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div id="resumo-cards" class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
+                            <!-- Será preenchido via JavaScript -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- EMPRESAS -->
+                <div id="content-empresas" class="tab-content hidden">
+                    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
+                        <div class="flex items-center gap-4">
+                            <div class="relative">
+                                <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                                <input type="text" id="search-empresas" placeholder="Buscar empresa..." class="pl-10 pr-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-verde-limao focus:border-transparent">
+                            </div>
+                            <select id="filter-status" class="px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-verde-limao focus:border-transparent">
+                                <option value="TODOS">Todos</option>
+                                <option value="ATIVO">Ativo</option>
+                                <option value="INATIVO">Inativo</option>
+                            </select>
+                        </div>
+                        <button onclick="showAddEmpresa()" class="flex items-center gap-2 px-4 py-2 gradient-bg text-white rounded-xl hover:opacity-90 transition-all shadow-lg">
+                            <i class="fas fa-plus"></i>
+                            Adicionar Empresa
+                        </button>
+                    </div>
+
+                    <!-- Formulário Adicionar Empresa -->
+                    <div id="form-add-empresa" class="hidden modern-card p-6 rounded-2xl mb-6">
+                        <h3 class="text-lg font-semibold mb-4 text-gray-900">Nova Empresa</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="md:col-span-2">
+                                <label class="block text-sm font-medium text-gray-700 mb-2">CNPJ</label>
+                                <input type="text" id="new-empresa-cnpj" placeholder="00.000.000/0000-00" class="w-full px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-verde-limao focus:border-transparent" maxlength="18">
+                            </div>
+                            <input type="text" id="new-empresa-nome" placeholder="Nome da empresa" class="px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-verde-limao focus:border-transparent">
+                            <select id="new-empresa-situacao" class="px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-verde-limao focus:border-transparent">
+                                <option value="ATIVO">Ativo</option>
+                                <option value="INATIVO">Inativo</option>
+                            </select>
+                            <select id="new-empresa-regime" class="px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-verde-limao focus:border-transparent">
+                                <option value="SIMPLES NACIONAL">Simples Nacional</option>
+                                <option value="LUCRO PRESUMIDO">Lucro Presumido</option>
+                                <option value="LUCRO REAL">Lucro Real</option>
+                                <option value="IMUNE">Imune</option>
+                            </select>
+                            <select id="new-empresa-fechamento" class="px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-verde-limao focus:border-transparent">
+                                <option value="MENSAL">Mensal</option>
+                                <option value="TRIMESTRAL">Trimestral</option>
+                                <option value="SEMESTRAL">Semestral</option>
+                                <option value="ANUAL">Anual</option>
+                            </select>
+                            
+                            <!-- Data de inativação -->
+                            <div id="data-inativacao-container" class="hidden">
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Data de Inativação *</label>
+                                <input type="date" id="new-empresa-data-inativacao" class="px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-verde-limao focus:border-transparent">
+                                <p class="text-xs text-gray-500 mt-1">Entregáveis serão bloqueados a partir do mês seguinte</p>
+                            </div>
+                        </div>
+                        <div class="flex justify-end gap-2 mt-4">
+                            <button onclick="hideAddEmpresa()" class="px-4 py-2 text-gray-600 border border-gray-300 rounded-xl hover:bg-gray-50">Cancelar</button>
+                            <button onclick="addEmpresa()" class="px-4 py-2 gradient-bg text-white rounded-xl hover:opacity-90 transition-all">Salvar</button>
+                        </div>
+                    </div>
+
+                    <!-- Tabela de Empresas -->
+                    <div class="modern-card rounded-2xl overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Empresa</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">CNPJ</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Situação</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Regime</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Fechamento</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Ações</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="empresas-tbody" class="bg-white divide-y divide-gray-200">
+                                    <!-- Empresas serão inseridas aqui via JavaScript -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ENTREGÁVEIS -->
+                <div id="content-entregaveis" class="tab-content hidden">
+                    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
+                        <div class="flex items-center gap-4">
+                            <div class="relative">
+                                <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                                <input type="text" id="search-entregaveis" placeholder="Buscar empresa..." class="pl-10 pr-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-verde-limao focus:border-transparent">
+                            </div>
+                            <select id="filter-ano-entregaveis" class="px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-verde-limao focus:border-transparent">
+                                <option value="2025">2025</option>
+                                <option value="2026">2026</option>
+                                <option value="2027">2027</option>
+                            </select>
+                            <select id="filter-status-entregaveis" class="px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-verde-limao focus:border-transparent">
+                                <option value="TODOS">Todos os Status</option>
+                                <option value="-">Vazio / Sem Registro</option>
+                                <option value="NO PRAZO">No Prazo</option>
+                                <option value="ATRASADO">Atrasado</option>
+                                <option value="PENDENTE">Pendente</option>
+                                <option value="CONCLUÍDO">Concluído</option>
+                                <option value="SEM MOVIMENTO">Sem Movimento</option>
+                            </select>
+                        </div>
+                        <div class="text-sm text-gray-600">
+                            <i class="fas fa-calendar mr-1"></i>
+                            Visualizando: <span id="current-year-display" class="font-semibold">2025</span>
+                        </div>
+                    </div>
+
+                    <!-- Aviso de Empresas Inativas -->
+                    <div id="aviso-empresas-inativas" class="hidden aviso-inativacao p-4 rounded-xl mb-6">
+                        <div class="flex items-start">
+                            <i class="fas fa-exclamation-triangle mr-3 mt-1"></i>
+                            <div>
+                                <h4 class="font-semibold mb-1">Empresas Inativas Detectadas</h4>
+                                <p class="text-sm" id="aviso-empresas-texto">
+                                    Algumas empresas foram inativadas e têm entregáveis bloqueados a partir da data de inativação.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="modern-card rounded-2xl overflow-hidden">
+                        <div class="px-6 py-4 border-b border-gray-200 bg-gradient-to-r from-verde-escuro to-verde-medio text-white">
+                            <h3 class="text-lg font-semibold">Controle de Entregáveis</h3>
+                            <p class="text-sm opacity-90">Gerencie o status dos entregáveis por empresa e mês</p>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Empresa</th>
+                                        <th class="px-3 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Jan</th>
+                                        <th class="px-3 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Fev</th>
+                                        <th class="px-3 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Mar</th>
+                                        <th class="px-3 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Abr</th>
+                                        <th class="px-3 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Mai</th>
+                                        <th class="px-3 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Jun</th>
+                                        <th class="px-3 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Jul</th>
+                                        <th class="px-3 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Ago</th>
+                                        <th class="px-3 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Set</th>
+                                        <th class="px-3 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Out</th>
+                                        <th class="px-3 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Nov</th>
+                                        <th class="px-3 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Dez</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="entregaveis-tbody" class="bg-white divide-y divide-gray-200">
+                                    <!-- Entregáveis serão inseridos aqui via JavaScript -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- USUÁRIOS -->
+                <div id="content-usuarios" class="tab-content hidden">
+                    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
+                        <div class="flex items-center gap-4">
+                            <div class="relative">
+                                <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                                <input type="text" id="search-usuarios" placeholder="Buscar usuário..." class="pl-10 pr-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-verde-limao focus:border-transparent">
+                            </div>
+                            <select id="filter-perfil" class="px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-verde-limao focus:border-transparent">
+                                <option value="TODOS">Todos os Perfis</option>
+                                <option value="MASTER">Master</option>
+                                <option value="ADMIN">Admin</option>
+                                <option value="USER">Usuário</option>
+                            </select>
+                        </div>
+                        <button onclick="showAddUsuario()" class="flex items-center gap-2 px-4 py-2 gradient-bg text-white rounded-xl hover:opacity-90 transition-all shadow-lg">
+                            <i class="fas fa-user-plus"></i>
+                            Adicionar Usuário
+                        </button>
+                    </div>
+
+                    <!-- Formulário Adicionar Usuário -->
+                    <div id="form-add-usuario" class="hidden modern-card p-6 rounded-2xl mb-6">
+                        <h3 class="text-lg font-semibold mb-4 text-gray-900">Novo Usuário</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <input type="text" id="new-usuario-nome" placeholder="Nome completo" class="px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-verde-limao focus:border-transparent">
+                            <input type="email" id="new-usuario-email" placeholder="email@ancoraverde.com.br" class="px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-verde-limao focus:border-transparent">
+                            <input type="password" id="new-usuario-senha" placeholder="Senha" class="px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-verde-limao focus:border-transparent">
+                            <select id="new-usuario-perfil" class="px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-verde-limao focus:border-transparent">
+                                <option value="USER">Usuário</option>
+                                <option value="ADMIN">Admin</option>
+                                <option value="MASTER">Master</option>
+                            </select>
+                        </div>
+                        <div class="flex justify-end gap-2 mt-4">
+                            <button onclick="hideAddUsuario()" class="px-4 py-2 text-gray-600 border border-gray-300 rounded-xl hover:bg-gray-50">Cancelar</button>
+                            <button onclick="addUsuario()" class="px-4 py-2 gradient-bg text-white rounded-xl hover:opacity-90 transition-all">Salvar</button>
+                        </div>
+                    </div>
+
+                    <!-- Lista de Usuários -->
+                    <div class="modern-card rounded-2xl overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Usuário</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Email</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Perfil</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Última Atividade</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Ações</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="usuarios-tbody" class="bg-white divide-y divide-gray-200">
+                                    <!-- Usuários serão inseridos aqui via JavaScript -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- AUDITORIA -->
+                <div id="content-auditoria" class="tab-content hidden">
+                    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
+                        <h2 class="text-2xl font-bold text-verde-escuro">Relatório de Auditoria</h2>
+                        <div class="flex items-center gap-4">
+                            <select id="filter-recurso-auditoria" class="px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-verde-limao focus:border-transparent">
+                                <option value="TODOS">Todos os Recursos</option>
+                                <option value="session">Sessões</option>
+                                <option value="empresa">Empresas</option>
+                                <option value="entregavel">Entregáveis</option>
+                                <option value="usuario">Usuários</option>
+                            </select>
+                            <button onclick="exportarAuditoria()" class="px-4 py-2 bg-verde-medio text-white rounded-xl hover:opacity-90 transition-all">
+                                <i class="fas fa-download mr-2"></i>
+                                Exportar
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Estatísticas de Auditoria -->
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                        <div class="modern-card p-4 rounded-xl">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-xs font-medium text-gray-600">Total de Logs</p>
+                                    <p class="text-2xl font-bold text-gray-900" id="audit-total-logs">0</p>
+                                </div>
+                                <i class="fas fa-clipboard-list text-2xl text-verde-escuro"></i>
+                            </div>
+                        </div>
+                        
+                        <div class="modern-card p-4 rounded-xl">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-xs font-medium text-gray-600">Sessões Ativas</p>
+                                    <p class="text-2xl font-bold text-gray-900" id="audit-sessions">0</p>
+                                </div>
+                                <i class="fas fa-users text-2xl text-verde-medio"></i>
+                            </div>
+                        </div>
+
+                        <div class="modern-card p-4 rounded-xl">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-xs font-medium text-gray-600">Últimas 24h</p>
+                                    <p class="text-2xl font-bold text-gray-900" id="audit-24h">0</p>
+                                </div>
+                                <i class="fas fa-clock text-2xl text-azul-neon"></i>
+                            </div>
+                        </div>
+
+                        <div class="modern-card p-4 rounded-xl">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-xs font-medium text-gray-600">Usuários Únicos</p>
+                                    <p class="text-2xl font-bold text-gray-900" id="audit-unique-users">0</p>
+                                </div>
+                                <i class="fas fa-user-check text-2xl text-verde-limao"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Log de Auditoria -->
+                    <div class="modern-card rounded-2xl overflow-hidden">
+                        <div class="px-6 py-4 border-b border-gray-200 bg-gradient-to-r from-verde-escuro to-verde-medio text-white">
+                            <h3 class="text-lg font-semibold">Log de Atividades</h3>
+                            <p class="text-sm opacity-90">Histórico completo de todas as ações no sistema</p>
+                        </div>
+                        <div class="overflow-x-auto max-h-96">
+                            <table class="w-full">
+                                <thead class="bg-gray-50 sticky top-0">
+                                    <tr>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Data/Hora</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Usuário</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Recurso</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Ação</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Detalhes</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="auditoria-tbody" class="bg-white divide-y divide-gray-200">
+                                    <!-- Log será inserido aqui via JavaScript -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CONFIGURAÇÕES -->
+                <div id="content-configuracoes" class="tab-content hidden">
+                    <div class="space-y-6">
+                        <!-- Logo da Empresa -->
+                        <div class="modern-card p-6 rounded-2xl">
+                            <h3 class="text-lg font-semibold mb-4 text-gray-900 flex items-center">
+                                <i class="fas fa-image mr-2 text-verde-escuro"></i>
+                                Logo da Empresa
+                            </h3>
+                            <div class="flex items-center gap-6">
+                                <div class="flex flex-col items-center">
+                                    <div id="logo-preview" class="w-24 h-24 border-2 border-dashed border-gray-300 rounded-lg flex items-center justify-center bg-gray-50 mb-2">
+                                        <div class="gradient-bg p-3 rounded-xl">
+                                            <i class="fas fa-calculator text-white text-2xl"></i>
+                                        </div>
+                                    </div>
+                                    <span class="text-xs text-gray-500">Logo Atual</span>
+                                </div>
+                                <div class="flex-1">
+                                    <input type="file" id="logo-upload" accept="image/*" class="hidden">
+                                    <button onclick="document.getElementById('logo-upload').click()" class="px-4 py-2 border border-gray-300 rounded-xl hover:bg-gray-50 transition-all">
+                                        <i class="fas fa-upload mr-2"></i>
+                                        Selecionar Logo
+                                    </button>
+                                    <button onclick="removeLogo()" class="ml-2 px-4 py-2 text-red-600 border border-red-300 rounded-xl hover:bg-red-50 transition-all">
+                                        <i class="fas fa-trash mr-2"></i>
+                                        Remover Logo
+                                    </button>
+                                    <p class="text-xs text-gray-500 mt-2">Formatos aceitos: PNG, JPG, GIF. Tamanho máximo: 2MB</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Informações da Empresa -->
+                        <div class="modern-card p-6 rounded-2xl">
+                            <h3 class="text-lg font-semibold mb-4 text-gray-900 flex items-center">
+                                <i class="fas fa-building mr-2 text-verde-medio"></i>
+                                Informações da Empresa
+                            </h3>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Nome da Empresa</label>
+                                    <input type="text" id="config-empresa-nome" value="Sistema de Controle de Contabilização" class="w-full px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-verde-limao focus:border-transparent">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">CNPJ</label>
+                                    <input type="text" id="config-empresa-cnpj" placeholder="00.000.000/0000-00" class="w-full px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-verde-limao focus:border-transparent">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Telefone</label>
+                                    <input type="text" id="config-empresa-telefone" placeholder="(00) 0000-0000" class="w-full px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-verde-limao focus:border-transparent">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Email</label>
+                                    <input type="email" id="config-empresa-email" placeholder="contato@ancoraverde.com.br" class="w-full px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-verde-limao focus:border-transparent">
+                                </div>
+                                <div class="md:col-span-2">
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Endereço</label>
+                                    <textarea id="config-empresa-endereco" rows="3" class="w-full px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-verde-limao focus:border-transparent"></textarea>
+                                </div>
+                            </div>
+                            <div class="flex justify-end mt-4">
+                                <button onclick="salvarConfiguracoes()" class="px-4 py-2 gradient-bg text-white rounded-xl hover:opacity-90 transition-all">
+                                    <i class="fas fa-save mr-2"></i>
+                                    Salvar Configurações
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Configurações do Sistema -->
+                        <div class="modern-card p-6 rounded-2xl">
+                            <h3 class="text-lg font-semibold mb-4 text-gray-900 flex items-center">
+                                <i class="fas fa-cogs mr-2 text-azul-neon"></i>
+                                Configurações do Sistema
+                            </h3>
+                            <div class="space-y-4">
+                                <div class="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+                                    <div>
+                                        <div class="font-medium text-gray-900">Modo de Manutenção</div>
+                                        <div class="text-sm text-gray-500">Bloquear acesso ao sistema para manutenção</div>
+                                    </div>
+                                    <label class="flex items-center">
+                                        <input type="checkbox" id="manutencao-mode" class="sr-only">
+                                        <div class="relative w-10 h-6 bg-gray-200 rounded-full cursor-pointer transition-colors duration-200">
+                                            <div class="absolute top-1 left-1 w-4 h-4 bg-white rounded-full shadow transition-transform duration-200"></div>
+                                        </div>
+                                    </label>
+                                </div>
+                                
+                                <div class="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+                                    <div>
+                                        <div class="font-medium text-gray-900">Backup Automático</div>
+                                        <div class="text-sm text-gray-500">Realizar backup dos dados automaticamente</div>
+                                    </div>
+                                    <label class="flex items-center">
+                                        <input type="checkbox" id="backup-auto" class="sr-only" checked>
+                                        <div class="relative w-10 h-6 bg-green-500 rounded-full cursor-pointer transition-colors duration-200">
+                                            <div class="absolute top-1 right-1 w-4 h-4 bg-white rounded-full shadow transition-transform duration-200"></div>
+                                        </div>
+                                    </label>
+                                </div>
+                                
+                                <div class="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+                                    <div>
+                                        <div class="font-medium text-gray-900">Log de Auditoria Detalhado</div>
+                                        <div class="text-sm text-gray-500">Registrar todas as ações dos usuários</div>
+                                    </div>
+                                    <label class="flex items-center">
+                                        <input type="checkbox" id="audit-detailed" class="sr-only" checked>
+                                        <div class="relative w-10 h-6 bg-green-500 rounded-full cursor-pointer transition-colors duration-200">
+                                            <div class="absolute top-1 right-1 w-4 h-4 bg-white rounded-full shadow transition-transform duration-200"></div>
+                                        </div>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- RELATÓRIOS -->
+                <div id="content-relatorios" class="tab-content hidden">
+                    <div class="space-y-6">
+                        <!-- Seleção de Período -->
+                        <div class="modern-card p-6 rounded-2xl">
+                            <h3 class="text-lg font-semibold mb-4 text-gray-900">Gerar Relatório Mensal</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Mês</label>
+                                    <select id="relatorio-mes" class="w-full px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-verde-limao focus:border-transparent">
+                                        <option value="jan">Janeiro</option>
+                                        <option value="fev">Fevereiro</option>
+                                        <option value="mar">Março</option>
+                                        <option value="abr">Abril</option>
+                                        <option value="mai">Maio</option>
+                                        <option value="jun">Junho</option>
+                                        <option value="jul">Julho</option>
+                                        <option value="ago">Agosto</option>
+                                        <option value="set">Setembro</option>
+                                        <option value="out">Outubro</option>
+                                        <option value="nov">Novembro</option>
+                                        <option value="dez">Dezembro</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Ano</label>
+                                    <select id="relatorio-ano" class="w-full px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-verde-limao focus:border-transparent">
+                                        <option value="2025">2025</option>
+                                        <option value="2026">2026</option>
+                                        <option value="2027">2027</option>
+                                    </select>
+                                </div>
+                                <div class="flex items-end">
+                                    <button onclick="gerarRelatorio()" class="w-full px-4 py-2 gradient-bg text-white rounded-xl hover:opacity-90 transition-all">
+                                        <i class="fas fa-file-alt mr-2"></i>
+                                        Gerar Relatório
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Resultado do Relatório -->
+                        <div id="relatorio-resultado" class="hidden modern-card p-6 rounded-2xl">
+                            <div class="flex justify-between items-center mb-6 no-print">
+                                <h3 class="text-lg font-semibold text-gray-900">Relatório de Entregáveis</h3>
+                                <button onclick="imprimirRelatorio()" class="px-4 py-2 bg-verde-medio text-white rounded-xl hover:opacity-90 transition-all">
+                                    <i class="fas fa-print mr-2"></i>
+                                    Imprimir
+                                </button>
+                            </div>
+                            
+                            <div id="relatorio-conteudo">
+                                <!-- Conteúdo do relatório será gerado aqui -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modais -->
+    
+    <!-- Modal de Comentário -->
+    <div id="comment-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-white rounded-2xl p-6 w-full max-w-md mx-4 shadow-2xl border border-gray-200">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-semibold text-gray-800">Comentário - <span id="comment-month"></span></h3>
+                <button onclick="closeCommentModal()" class="text-gray-400 hover:text-gray-600 p-1 rounded-full hover:bg-gray-100">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <textarea 
+                id="comment-text" 
+                placeholder="Digite seu comentário..." 
+                class="w-full p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-verde-limao focus:border-transparent resize-none" 
+                rows="4"
+            ></textarea>
+            <div class="flex justify-end gap-2 mt-4">
+                <button onclick="closeCommentModal()" class="px-4 py-2 text-gray-600 border border-gray-300 rounded-xl hover:bg-gray-50 transition-colors">Cancelar</button>
+                <button onclick="saveComment()" class="px-4 py-2 gradient-bg text-white rounded-xl hover:opacity-90 transition-all">Salvar</button>
+            </div>
+            <div class="mt-3 text-xs text-gray-500">
+                Última atualização será registrada como: <span id="comment-user"></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Edição de Empresa -->
+    <div id="edit-empresa-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-white rounded-2xl p-6 w-full max-w-2xl mx-4 shadow-2xl border border-gray-200">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-semibold text-gray-800">Editar Empresa</h3>
+                <button onclick="closeEditEmpresaModal()" class="text-gray-400 hover:text-gray-600 p-1 rounded-full hover:bg-gray-100">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">CNPJ</label>
+                    <input type="text" id="edit-empresa-cnpj" placeholder="00.000.000/0000-00" class="w-full px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-verde-limao focus:border-transparent" maxlength="18">
+                </div>
+                <input type="text" id="edit-empresa-nome" placeholder="Nome da empresa" class="px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-verde-limao focus:border-transparent">
+                <select id="edit-empresa-situacao" class="px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-verde-limao focus:border-transparent">
+                    <option value="ATIVO">Ativo</option>
+                    <option value="INATIVO">Inativo</option>
+                </select>
+                <select id="edit-empresa-regime" class="px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-verde-limao focus:border-transparent">
+                    <option value="SIMPLES NACIONAL">Simples Nacional</option>
+                    <option value="LUCRO PRESUMIDO">Lucro Presumido</option>
+                    <option value="LUCRO REAL">Lucro Real</option>
+                    <option value="IMUNE">Imune</option>
+                </select>
+                <select id="edit-empresa-fechamento" class="px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-verde-limao focus:border-transparent">
+                    <option value="MENSAL">Mensal</option>
+                    <option value="TRIMESTRAL">Trimestral</option>
+                    <option value="SEMESTRAL">Semestral</option>
+                    <option value="ANUAL">Anual</option>
+                </select>
+                
+                <!-- Data de inativação para edição -->
+                <div id="edit-data-inativacao-container" class="hidden">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Data de Inativação *</label>
+                    <input type="date" id="edit-empresa-data-inativacao" class="px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-verde-limao focus:border-transparent">
+                    <p class="text-xs text-gray-500 mt-1">Entregáveis serão bloqueados a partir do mês seguinte</p>
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 mt-4">
+                <button onclick="closeEditEmpresaModal()" class="px-4 py-2 text-gray-600 border border-gray-300 rounded-xl hover:bg-gray-50 transition-colors">Cancelar</button>
+                <button onclick="saveEditEmpresa()" class="px-4 py-2 gradient-bg text-white rounded-xl hover:opacity-90 transition-all">Salvar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Edição de Usuário -->
+    <div id="edit-usuario-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-white rounded-2xl p-6 w-full max-w-2xl mx-4 shadow-2xl border border-gray-200">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-semibold text-gray-800">Editar Usuário</h3>
+                <button onclick="closeEditUsuarioModal()" class="text-gray-400 hover:text-gray-600 p-1 rounded-full hover:bg-gray-100">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <input type="text" id="edit-usuario-nome" placeholder="Nome completo" class="px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-verde-limao focus:border-transparent">
+                <input type="email" id="edit-usuario-email" placeholder="email@ancoraverde.com.br" class="px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-verde-limao focus:border-transparent">
+                <input type="password" id="edit-usuario-senha" placeholder="Nova senha (opcional)" class="px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-verde-limao focus:border-transparent">
+                <select id="edit-usuario-perfil" class="px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-verde-limao focus:border-transparent">
+                    <option value="USER">Usuário</option>
+                    <option value="ADMIN">Admin</option>
+                    <option value="MASTER">Master</option>
+                </select>
+                <select id="edit-usuario-status" class="px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-verde-limao focus:border-transparent">
+                    <option value="ATIVO">Ativo</option>
+                    <option value="INATIVO">Inativo</option>
+                </select>
+            </div>
+            <div class="flex justify-end gap-2 mt-4">
+                <button onclick="closeEditUsuarioModal()" class="px-4 py-2 text-gray-600 border border-gray-300 rounded-xl hover:bg-gray-50 transition-colors">Cancelar</button>
+                <button onclick="saveEditUsuario()" class="px-4 py-2 gradient-bg text-white rounded-xl hover:opacity-90 transition-all">Salvar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ===== DADOS DO SISTEMA MULTI-USUÁRIO =====
+        let usuarios = [
+            {
+                id: 1,
+                nome: 'Master Admin',
+                email: 'master@ancoraverde.com.br',
+                senha: 'master123',
+                perfil: 'MASTER',
+                status: 'ATIVO',
+                online: false,
+                ultimaAtividade: new Date(),
+                sessionId: null
+            },
+            {
+                id: 2,
+                nome: 'Administrador',
+                email: 'admin@ancoraverde.com.br',
+                senha: 'admin123',
+                perfil: 'ADMIN',
+                status: 'ATIVO',
+                online: false,
+                ultimaAtividade: new Date(),
+                sessionId: null
+            },
+            {
+                id: 3,
+                nome: 'João Silva',
+                email: 'joao@ancoraverde.com.br',
+                senha: 'joao123',
+                perfil: 'USER',
+                status: 'ATIVO',
+                online: false,
+                ultimaAtividade: new Date(),
+                sessionId: null
+            },
+            {
+                id: 4,
+                nome: 'Maria Santos',
+                email: 'maria@ancoraverde.com.br',
+                senha: 'maria123',
+                perfil: 'USER',
+                status: 'ATIVO',
+                online: false,
+                ultimaAtividade: new Date(),
+                sessionId: null
+            }
+        ];
+
+        let empresas = [
+            {
+                id: 1,
+                nome: 'EMPRESA EXEMPLO LTDA',
+                cnpj: '12.345.678/0001-90',
+                situacao: 'ATIVO',
+                regimeTributario: 'SIMPLES NACIONAL',
+                fechamento: 'MENSAL',
+                dataInativacao: null,
+                entregaveis: {
+                    2025: {
+                        jan: 'CONCLUÍDO', fev: 'NO PRAZO', mar: 'PENDENTE', abr: 'PENDENTE',
+                        mai: 'PENDENTE', jun: 'PENDENTE', jul: 'PENDENTE', ago: 'PENDENTE',
+                        set: 'PENDENTE', out: 'PENDENTE', nov: 'PENDENTE', dez: 'PENDENTE'
+                    }
+                },
+                comentarios: {
+                    2025: {
+                        jan: 'Entrega realizada conforme cronograma', fev: 'Em andamento',
+                        mar: '', abr: '', mai: '', jun: '', jul: '', ago: '', 
+                        set: '', out: '', nov: '', dez: ''
+                    }
+                }
+            }
+        ];
+
+        // Sistema de colaboração em tempo real
+        let activeUsers = new Map();
+        let currentUser = null;
+        let sessionId = null;
+
+        // Sistema de auditoria
+        let auditLog = [];
+        let activityLog = [];
+
+        // Variáveis do sistema
+        let currentComment = { empresaId: null, mes: '', comentario: '', ano: 2025 };
+        let currentEditEmpresa = null;
+        let currentEditUsuario = null;
+        let currentYear = 2025;
+        const meses = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+        const mesesNomes = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+        const statusOptions = ['-', 'NO PRAZO', 'ATRASADO', 'PENDENTE', 'CONCLUÍDO', 'SEM MOVIMENTO'];
+
+        // Charts
+        let regimeChart = null;
+        let statusChart = null;
+
+        // Sistema de configurações
+        let systemConfig = {
+            empresa: {
+                nome: 'Sistema de Controle de Contabilização',
+                cnpj: '',
+                telefone: '',
+                email: 'contato@ancoraverde.com.br',
+                endereco: ''
+            },
+            sistema: {
+                manutencao: false,
+                backupAuto: true,
+                auditDetalhada: true
+            },
+            logo: null
+        };
+
+        // ===== FUNÇÕES DE USUÁRIOS =====
+        function showAddUsuario() {
+            document.getElementById('form-add-usuario').classList.remove('hidden');
+        }
+
+        function hideAddUsuario() {
+            document.getElementById('form-add-usuario').classList.add('hidden');
+            // Limpar formulário
+            document.getElementById('new-usuario-nome').value = '';
+            document.getElementById('new-usuario-email').value = '';
+            document.getElementById('new-usuario-senha').value = '';
+            document.getElementById('new-usuario-perfil').value = 'USER';
+        }
+
+        function addUsuario() {
+            const nome = document.getElementById('new-usuario-nome').value.trim();
+            const email = document.getElementById('new-usuario-email').value.trim().toLowerCase();
+            const senha = document.getElementById('new-usuario-senha').value.trim();
+            const perfil = document.getElementById('new-usuario-perfil').value;
+
+            if (!nome || !email || !senha) {
+                showNotification('Por favor, preencha todos os campos obrigatórios.', 'error');
+                return;
+            }
+
+            // Verificar se email já existe
+            if (usuarios.find(u => u.email.toLowerCase() === email)) {
+                showNotification('Este email já está cadastrado no sistema.', 'error');
+                return;
+            }
+
+            // Verificar formato do email
+            if (!email.includes('@ancoraverde.com.br')) {
+                showNotification('Email deve usar o domínio @ancoraverde.com.br', 'error');
+                return;
+            }
+
+            const novoId = usuarios.length > 0 ? Math.max(...usuarios.map(u => u.id)) + 1 : 1;
+            
+            const novoUsuario = {
+                id: novoId,
+                nome: nome,
+                email: email,
+                senha: senha,
+                perfil: perfil,
+                status: 'ATIVO',
+                online: false,
+                ultimaAtividade: new Date(),
+                sessionId: null
+            };
+
+            usuarios.push(novoUsuario);
+            
+            addAuditLog('usuario', 'create', {
+                antes: null,
+                depois: { ...novoUsuario, senha: '[OCULTA]' }
+            });
+
+            loadUsuarios();
+            hideAddUsuario();
+            showNotification('Usuário criado com sucesso!', 'success');
+            addActivityLog('USUÁRIO', `Criou usuário: ${nome}`);
+        }
+
+        function editUsuario(id) {
+            const usuario = usuarios.find(u => u.id === id);
+            if (usuario) {
+                currentEditUsuario = { ...usuario };
+                document.getElementById('edit-usuario-nome').value = usuario.nome;
+                document.getElementById('edit-usuario-email').value = usuario.email;
+                document.getElementById('edit-usuario-senha').value = '';
+                document.getElementById('edit-usuario-perfil').value = usuario.perfil;
+                document.getElementById('edit-usuario-status').value = usuario.status;
+                
+                document.getElementById('edit-usuario-modal').classList.remove('hidden');
+            }
+        }
+
+        function closeEditUsuarioModal() {
+            document.getElementById('edit-usuario-modal').classList.add('hidden');
+            currentEditUsuario = null;
+        }
+
+        function saveEditUsuario() {
+            if (currentEditUsuario) {
+                const usuario = usuarios.find(u => u.id === currentEditUsuario.id);
+                const usuarioAntes = { ...usuario, senha: '[OCULTA]' };
+                
+                const email = document.getElementById('edit-usuario-email').value.trim().toLowerCase();
+                const senha = document.getElementById('edit-usuario-senha').value.trim();
+
+                // Verificar se email já existe em outro usuário
+                if (usuarios.find(u => u.id !== usuario.id && u.email.toLowerCase() === email)) {
+                    showNotification('Este email já está cadastrado em outro usuário.', 'error');
+                    return;
+                }
+
+                // Verificar formato do email
+                if (!email.includes('@ancoraverde.com.br')) {
+                    showNotification('Email deve usar o domínio @ancoraverde.com.br', 'error');
+                    return;
+                }
+                
+                usuario.nome = document.getElementById('edit-usuario-nome').value.trim();
+                usuario.email = email;
+                usuario.perfil = document.getElementById('edit-usuario-perfil').value;
+                usuario.status = document.getElementById('edit-usuario-status').value;
+                
+                if (senha) {
+                    usuario.senha = senha;
+                }
+                
+                addAuditLog('usuario', 'update', {
+                    antes: usuarioAntes,
+                    depois: { ...usuario, senha: '[OCULTA]' }
+                });
+                
+                loadUsuarios();
+                closeEditUsuarioModal();
+                showNotification('Usuário atualizado com sucesso!', 'success');
+                addActivityLog('USUÁRIO', `Editou usuário: ${usuario.nome}`);
+            }
+        }
+
+        function deleteUsuario(id) {
+            const usuario = usuarios.find(u => u.id === id);
+            
+            if (usuario.id === currentUser.id) {
+                showNotification('Você não pode excluir seu próprio usuário.', 'error');
+                return;
+            }
+
+            if (confirm(`Tem certeza que deseja excluir o usuário "${usuario.nome}"? Esta ação não pode ser desfeita.`)) {
+                usuarios = usuarios.filter(u => u.id !== id);
+                
+                // Se o usuário estava online, desconectar
+                updateUserOnlineStatus(id, false);
+                
+                addAuditLog('usuario', 'delete', {
+                    antes: { ...usuario, senha: '[OCULTA]' },
+                    depois: null
+                });
+                
+                loadUsuarios();
+                showNotification('Usuário excluído com sucesso!', 'success');
+                addActivityLog('USUÁRIO', `Excluiu usuário: ${usuario.nome}`);
+            }
+        }
+
+        function loadUsuarios() {
+            const tbody = document.getElementById('usuarios-tbody');
+            if (!tbody) return;
+            
+            tbody.innerHTML = '';
+
+            usuarios.forEach(usuario => {
+                const row = document.createElement('tr');
+                row.className = 'hover:bg-gray-50 transition-colors';
+                
+                const isOnline = usuario.online;
+                const ultimaAtividade = usuario.ultimaAtividade ? 
+                    formatDateTime(new Date(usuario.ultimaAtividade)) : 
+                    'Nunca';
+
+                row.innerHTML = `
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="flex items-center">
+                            <div class="avatar ${isOnline ? 'status-online' : ''} mr-3">${generateInitials(usuario.nome)}</div>
+                            <div class="text-sm font-medium text-gray-900">${usuario.nome}</div>
+                        </div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${usuario.email}</td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
+                            usuario.perfil === 'MASTER' ? 'bg-purple-100 text-purple-800' :
+                            usuario.perfil === 'ADMIN' ? 'bg-blue-100 text-blue-800' :
+                            'bg-gray-100 text-gray-800'
+                        }">
+                            ${usuario.perfil}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="flex items-center">
+                            <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
+                                usuario.status === 'ATIVO' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                            }">
+                                ${usuario.status}
+                            </span>
+                            ${isOnline ? 
+                                '<span class="ml-2 inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800">Online</span>' : 
+                                ''
+                            }
+                        </div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${ultimaAtividade}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                        <div class="flex items-center gap-2">
+                            <button onclick="editUsuario(${usuario.id})" class="text-verde-limao hover:opacity-70 transition-all" title="Editar usuário">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            ${usuario.id !== currentUser.id ? 
+                                `<button onclick="deleteUsuario(${usuario.id})" class="text-red-600 hover:text-red-900 transition-all" title="Excluir usuário">
+                                    <i class="fas fa-trash"></i>
+                                </button>` : 
+                                '<span class="text-gray-400" title="Não é possível excluir seu próprio usuário"><i class="fas fa-lock"></i></span>'
+                            }
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        // ===== FUNÇÕES DE AUDITORIA =====
+        function loadAuditoria() {
+            const tbody = document.getElementById('auditoria-tbody');
+            if (!tbody) return;
+            
+            tbody.innerHTML = '';
+
+            // Atualizar estatísticas
+            const totalLogs = document.getElementById('audit-total-logs');
+            const sessions = document.getElementById('audit-sessions');
+            const logs24h = document.getElementById('audit-24h');
+            const uniqueUsers = document.getElementById('audit-unique-users');
+
+            if (totalLogs) totalLogs.textContent = auditLog.length;
+            if (sessions) sessions.textContent = activeUsers.size;
+            
+            const oneDayAgo = new Date();
+            oneDayAgo.setDate(oneDayAgo.getDate() - 1);
+            const logs24hCount = auditLog.filter(log => new Date(log.timestamp) > oneDayAgo).length;
+            if (logs24h) logs24h.textContent = logs24hCount;
+
+            const uniqueUserIds = new Set(auditLog.map(log => log.user_id));
+            if (uniqueUsers) uniqueUsers.textContent = uniqueUserIds.size;
+
+            // Carregar logs
+            auditLog.slice(0, 100).forEach(log => {
+                const row = document.createElement('tr');
+                row.className = 'hover:bg-gray-50';
+                
+                let detalhes = '';
+                if (log.payload_diff && typeof log.payload_diff === 'object') {
+                    try {
+                        detalhes = JSON.stringify(log.payload_diff, null, 2);
+                        if (detalhes.length > 100) {
+                            detalhes = detalhes.substring(0, 100) + '...';
+                        }
+                    } catch (e) {
+                        detalhes = 'Dados não disponíveis';
+                    }
+                }
+
+                row.innerHTML = `
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                        ${formatDateTime(new Date(log.timestamp))}
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="flex items-center">
+                            <div class="avatar mr-2">${generateInitials(log.user_name)}</div>
+                            <div class="text-sm font-medium text-gray-900">${log.user_name}</div>
+                        </div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
+                            log.recurso === 'session' ? 'bg-blue-100 text-blue-800' :
+                            log.recurso === 'empresa' ? 'bg-green-100 text-green-800' :
+                            log.recurso === 'entregavel' ? 'bg-yellow-100 text-yellow-800' :
+                            log.recurso === 'usuario' ? 'bg-purple-100 text-purple-800' :
+                            'bg-gray-100 text-gray-800'
+                        }">
+                            ${log.recurso.toUpperCase()}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${log.acao.toUpperCase()}</td>
+                    <td class="px-6 py-4 text-sm text-gray-500 max-w-xs truncate">${detalhes}</td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        function exportarAuditoria() {
+            const logs = auditLog.map(log => ({
+                'Data/Hora': formatDateTime(new Date(log.timestamp)),
+                'Usuário': log.user_name,
+                'Recurso': log.recurso,
+                'Ação': log.acao,
+                'Session ID': log.session_id,
+                'Detalhes': JSON.stringify(log.payload_diff)
+            }));
+
+            const csv = convertToCSV(logs);
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.style.display = 'none';
+            a.href = url;
+            a.download = `auditoria_${new Date().toISOString().split('T')[0]}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+            document.body.removeChild(a);
+
+            addActivityLog('AUDITORIA', 'Exportou relatório de auditoria');
+            showNotification('Relatório de auditoria exportado com sucesso!', 'success');
+        }
+
+        function convertToCSV(data) {
+            if (!data || !data.length) return '';
+            
+            const headers = Object.keys(data[0]);
+            const csvHeaders = headers.join(',');
+            
+            const csvRows = data.map(row => {
+                return headers.map(header => {
+                    const value = row[header] || '';
+                    // Escapar aspas duplas e quebras de linha
+                    return `"${String(value).replace(/"/g, '""')}"`;
+                }).join(',');
+            });
+            
+            return [csvHeaders, ...csvRows].join('\n');
+        }
+
+        // ===== FUNÇÕES DE CONFIGURAÇÕES =====
+        function salvarConfiguracoes() {
+            systemConfig.empresa.nome = document.getElementById('config-empresa-nome').value.trim();
+            systemConfig.empresa.cnpj = document.getElementById('config-empresa-cnpj').value.trim();
+            systemConfig.empresa.telefone = document.getElementById('config-empresa-telefone').value.trim();
+            systemConfig.empresa.email = document.getElementById('config-empresa-email').value.trim();
+            systemConfig.empresa.endereco = document.getElementById('config-empresa-endereco').value.trim();
+
+            addAuditLog('configuracao', 'update', {
+                antes: null,
+                depois: { ...systemConfig.empresa }
+            });
+
+            showNotification('Configurações salvas com sucesso!', 'success');
+            addActivityLog('CONFIGURAÇÃO', 'Atualizou configurações do sistema');
+        }
+
+        function removeLogo() {
+            systemConfig.logo = null;
+            const preview = document.getElementById('logo-preview');
+            preview.innerHTML = `
+                <div class="gradient-bg p-3 rounded-xl">
+                    <i class="fas fa-calculator text-white text-2xl"></i>
+                </div>
+            `;
+            
+            addActivityLog('CONFIGURAÇÃO', 'Removeu logo da empresa');
+            showNotification('Logo removido com sucesso!', 'success');
+        }
+
+        // ===== SISTEMA DE SESSÕES E COLABORAÇÃO =====
+        function generateSessionId() {
+            return 'session-' + Math.random().toString(36).substr(2, 9) + '-' + Date.now();
+        }
+
+        function updateUserOnlineStatus(userId, online) {
+            const user = usuarios.find(u => u.id === userId);
+            if (user) {
+                user.online = online;
+                user.ultimaAtividade = new Date();
+                
+                if (online) {
+                    if (!user.sessionId) {
+                        user.sessionId = generateSessionId();
+                    }
+                    activeUsers.set(userId, {
+                        id: userId,
+                        nome: user.nome,
+                        email: user.email,
+                        perfil: user.perfil,
+                        sessionId: user.sessionId,
+                        ultimaAtividade: new Date()
+                    });
+                } else {
+                    user.sessionId = null;
+                    activeUsers.delete(userId);
+                }
+                
+                updateOnlineUsersDisplay();
+                updateCollaborationStats();
+            }
+        }
+
+        function updateOnlineUsersDisplay() {
+            const usersCount = document.getElementById('users-count');
+            const activeUsersCount = document.getElementById('active-users-count');
+
+            const count = activeUsers.size;
+            const countText = count === 1 ? '1 usuário' : `${count} usuários`;
+            
+            if (usersCount) usersCount.textContent = `• ${countText}`;
+            if (activeUsersCount) activeUsersCount.textContent = countText;
+        }
+
+        function updateCollaborationStats() {
+            // Função mantida para compatibilidade, mas simplificada
+            const count = activeUsers.size;
+            updateOnlineUsersDisplay();
+        }
+
+        function addActivityLog(acao, detalhes) {
+            const activity = {
+                id: generateUUID(),
+                usuario: currentUser ? currentUser.nome : 'Sistema',
+                acao: acao,
+                detalhes: detalhes,
+                timestamp: new Date()
+            };
+            
+            activityLog.unshift(activity);
+            
+            // Manter apenas os últimos 50 registros
+            if (activityLog.length > 50) {
+                activityLog = activityLog.slice(0, 50);
+            }
+        }
+
+        // ===== SISTEMA DE AUDITORIA =====
+        function addAuditLog(recurso, acao, payload_diff = {}) {
+            if (!currentUser) return;
+            
+            const logEntry = {
+                id: generateUUID(),
+                recurso: recurso,
+                acao: acao,
+                user_id: currentUser.id,
+                user_name: currentUser.nome,
+                session_id: sessionId,
+                timestamp: new Date(),
+                payload_diff: payload_diff
+            };
+            
+            auditLog.unshift(logEntry);
+            
+            // Manter apenas os últimos 1000 registros
+            if (auditLog.length > 1000) {
+                auditLog = auditLog.slice(0, 1000);
+            }
+            
+            // Adicionar à atividade também
+            addActivityLog(acao.toUpperCase(), `${recurso} - ${JSON.stringify(payload_diff).substring(0, 50)}...`);
+        }
+
+        function generateUUID() {
+            return 'uuid-' + Math.random().toString(36).substr(2, 9) + '-' + Date.now();
+        }
+
+        // ===== FUNÇÕES DE UTILIDADE =====
+        function formatDate(date) {
+            return date.toLocaleDateString('pt-BR', {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
+        }
+
+        function formatDateTime(date) {
+            return date.toLocaleString('pt-BR');
+        }
+
+        function formatCNPJ(value) {
+            const numbers = value.replace(/\D/g, '');
+            return numbers.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, '$1.$2.$3/$4-$5');
+        }
+
+        function generateInitials(name) {
+            return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+        }
+
+        function calculateStats() {
+            let stats = {
+                '-': 0,
+                'NO PRAZO': 0,
+                'ATRASADO': 0,
+                'PENDENTE': 0,
+                'CONCLUÍDO': 0,
+                'SEM MOVIMENTO': 0
+            };
+
+            empresas.forEach(empresa => {
+                if (empresa.entregaveis[currentYear] && isEmpresaAtivaNoAno(empresa, currentYear)) {
+                    meses.forEach(mes => {
+                        if (!isMonthBlockedForCompany(empresa, currentYear, mes)) {
+                            const status = empresa.entregaveis[currentYear][mes];
+                            if (stats.hasOwnProperty(status)) {
+                                stats[status]++;
+                            }
+                        }
+                    });
+                }
+            });
+
+            return stats;
+        }
+
+        function calculateRegimeStats() {
+            let regimeStats = {};
+            empresas.forEach(empresa => {
+                if (isEmpresaAtivaNoAno(empresa, currentYear)) {
+                    const regime = empresa.regimeTributario;
+                    regimeStats[regime] = (regimeStats[regime] || 0) + 1;
+                }
+            });
+            return regimeStats;
+        }
+
+        // ===== FUNÇÕES DE INATIVAÇÃO =====
+        function isEmpresaAtivaNoAno(empresa, ano) {
+            if (empresa.situacao === 'ATIVO') return true;
+            if (!empresa.dataInativacao) return false;
+            
+            const dataInativacao = new Date(empresa.dataInativacao);
+            const anoInativacao = dataInativacao.getFullYear();
+            
+            return ano < anoInativacao;
+        }
+
+        function isMonthBlockedForCompany(empresa, ano, mes) {
+            if (empresa.situacao === 'ATIVO' || !empresa.dataInativacao) return false;
+            
+            const dataInativacao = new Date(empresa.dataInativacao);
+            const anoInativacao = dataInativacao.getFullYear();
+            const mesInativacao = dataInativacao.getMonth();
+            const mesIndex = meses.indexOf(mes);
+            
+            if (ano > anoInativacao) return true;
+            if (ano === anoInativacao && mesIndex > mesInativacao) return true;
+            
+            return false;
+        }
+
+        function getEmpresaBloqueioInfo(empresa, ano) {
+            if (empresa.situacao === 'ATIVO' || !empresa.dataInativacao) {
+                return { temBloqueio: false, mesesBloqueados: [], dataInativacao: null };
+            }
+
+            const dataInativacao = new Date(empresa.dataInativacao);
+            const anoInativacao = dataInativacao.getFullYear();
+            const mesInativacao = dataInativacao.getMonth();
+            
+            if (ano < anoInativacao) {
+                return { temBloqueio: false, mesesBloqueados: [], dataInativacao: empresa.dataInativacao };
+            }
+
+            if (ano > anoInativacao) {
+                return { temBloqueio: true, mesesBloqueados: meses, dataInativacao: empresa.dataInativacao };
+            }
+
+            const mesesBloqueados = meses.slice(mesInativacao + 1);
+            return { 
+                temBloqueio: mesesBloqueados.length > 0, 
+                mesesBloqueados: mesesBloqueados, 
+                dataInativacao: empresa.dataInativacao,
+                mesInativacao: mesesNomes[mesInativacao]
+            };
+        }
+
+        // ===== FUNÇÕES DE PERMISSÃO =====
+        function canAccessUsers() {
+            return currentUser && ['MASTER', 'ADMIN'].includes(currentUser.perfil);
+        }
+
+        function canViewAudit() {
+            return currentUser && ['MASTER', 'ADMIN'].includes(currentUser.perfil);
+        }
+
+        // ===== FUNÇÕES DE LOGIN =====
+        function performLogin() {
+            const email = document.getElementById('email').value.toLowerCase().trim();
+            const senha = document.getElementById('password').value.trim();
+            
+            const loginBtn = document.getElementById('login-btn');
+            const loginText = document.getElementById('login-text');
+            const loginSpinner = document.getElementById('login-spinner');
+            
+            // Mostrar loading
+            loginBtn.disabled = true;
+            loginText.textContent = 'Conectando...';
+            loginSpinner.classList.remove('hidden');
+            hideErrorMessage();
+
+            setTimeout(() => {
+                const usuario = usuarios.find(u => 
+                    u.email.toLowerCase() === email && 
+                    u.senha === senha && 
+                    u.status === 'ATIVO'
+                );
+
+                if (usuario) {
+                    currentUser = usuario;
+                    sessionId = generateSessionId();
+                    
+                    // Atualizar status online
+                    updateUserOnlineStatus(usuario.id, true);
+                    
+                    addAuditLog('session', 'login', { 
+                        user_email: email, 
+                        session_id: sessionId,
+                        login_time: new Date().toISOString()
+                    });
+                    
+                    showMainSystem();
+                    showNotification(`Bem-vindo(a), ${usuario.nome}!`, 'success');
+                } else {
+                    showErrorMessage('Email ou senha inválidos, ou usuário inativo.');
+                }
+
+                // Resetar botão
+                loginBtn.disabled = false;
+                loginText.textContent = 'Entrar no Sistema';
+                loginSpinner.classList.add('hidden');
+            }, 1000);
+        }
+
+        function showErrorMessage(message) {
+            const errorElement = document.getElementById('login-error');
+            const messageElement = document.getElementById('error-message');
+            messageElement.textContent = message;
+            errorElement.classList.remove('hidden');
+        }
+
+        function hideErrorMessage() {
+            document.getElementById('login-error').classList.add('hidden');
+        }
+
+        function showMainSystem() {
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('main-system').classList.remove('hidden');
+            
+            // Preencher dados do usuário
+            document.getElementById('user-name').textContent = currentUser.nome;
+            document.getElementById('user-role').textContent = `${currentUser.perfil}`;
+            document.getElementById('welcome-name').textContent = currentUser.nome;
+            document.getElementById('welcome-profile').textContent = currentUser.perfil;
+            document.getElementById('comment-user').textContent = currentUser.nome;
+            document.getElementById('current-date').textContent = formatDate(new Date());
+            document.getElementById('welcome-date').textContent = formatDate(new Date());
+
+            // Atualizar avatar
+            updateUserAvatar(currentUser);
+
+            // Mostrar menus conforme permissões
+            if (canAccessUsers()) {
+                document.getElementById('menu-usuarios').classList.remove('hidden');
+            }
+            if (canViewAudit()) {
+                document.getElementById('menu-auditoria').classList.remove('hidden');
+            }
+
+            // Carregar dados
+            loadEmpresas();
+            loadEntregaveis();
+            updateStats();
+            loadResumoMensal();
+            createCharts();
+            loadUsuarios();
+            loadAuditoria();
+            
+            // Inicializar sistema
+            updateOnlineUsersDisplay();
+            addActivityLog('LOGIN', `${currentUser.nome} conectou ao sistema`);
+        }
+
+        function logout() {
+            if (currentUser) {
+                addAuditLog('session', 'logout', { 
+                    user_email: currentUser.email,
+                    session_id: sessionId,
+                    logout_time: new Date().toISOString()
+                });
+                
+                addActivityLog('LOGOUT', `${currentUser.nome} desconectou do sistema`);
+                
+                // Atualizar status offline
+                updateUserOnlineStatus(currentUser.id, false);
+                
+                currentUser = null;
+                sessionId = null;
+            }
+            
+            document.getElementById('main-system').classList.add('hidden');
+            document.getElementById('login-screen').classList.remove('hidden');
+            
+            // Limpar formulário
+            document.getElementById('email').value = '';
+            document.getElementById('password').value = '';
+            hideErrorMessage();
+            
+            showNotification('Logout realizado com sucesso!', 'info');
+        }
+
+        // ===== FUNÇÕES DE NAVEGAÇÃO =====
+        function showTab(tabName) {
+            // Verificar permissões
+            if (tabName === 'usuarios' && !canAccessUsers()) {
+                showNotification('Acesso negado! Apenas administradores podem gerenciar usuários.', 'error');
+                return;
+            }
+            if (tabName === 'auditoria' && !canViewAudit()) {
+                showNotification('Acesso negado! Apenas administradores podem ver a auditoria.', 'error');
+                return;
+            }
+
+            // Esconder todas as abas
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.add('hidden');
+            });
+
+            // Resetar todos os botões do menu
+            document.querySelectorAll('.menu-item').forEach(btn => {
+                btn.className = 'menu-item w-full text-left px-4 py-3 text-gray-600 flex items-center';
+            });
+
+            // Mostrar aba selecionada
+            document.getElementById(`content-${tabName}`).classList.remove('hidden');
+            
+            // Ativar botão selecionado
+            const activeBtn = document.getElementById(`menu-${tabName}`);
+            if (activeBtn) {
+                activeBtn.className = 'menu-item menu-item-active w-full text-left px-4 py-3 flex items-center';
+            }
+
+            // Registrar atividade
+            addActivityLog('NAVEGAÇÃO', `Acessou a seção: ${tabName}`);
+        }
+
+        // ===== FUNÇÕES DE EMPRESAS =====
+        function showAddEmpresa() {
+            document.getElementById('form-add-empresa').classList.remove('hidden');
+            setupSituacaoChangeListener('new-empresa-situacao', 'data-inativacao-container');
+        }
+
+        function hideAddEmpresa() {
+            document.getElementById('form-add-empresa').classList.add('hidden');
+            // Limpar formulário
+            document.getElementById('new-empresa-cnpj').value = '';
+            document.getElementById('new-empresa-nome').value = '';
+            document.getElementById('new-empresa-situacao').value = 'ATIVO';
+            document.getElementById('new-empresa-regime').value = 'SIMPLES NACIONAL';
+            document.getElementById('new-empresa-fechamento').value = 'MENSAL';
+            document.getElementById('new-empresa-data-inativacao').value = '';
+            document.getElementById('data-inativacao-container').classList.add('hidden');
+        }
+
+        function setupSituacaoChangeListener(selectId, containerId) {
+            document.getElementById(selectId).addEventListener('change', function() {
+                const container = document.getElementById(containerId);
+                if (this.value === 'INATIVO') {
+                    container.classList.remove('hidden');
+                } else {
+                    container.classList.add('hidden');
+                }
+            });
+        }
+
+        function addEmpresa() {
+            const cnpj = document.getElementById('new-empresa-cnpj').value.trim();
+            const nome = document.getElementById('new-empresa-nome').value.trim();
+            const situacao = document.getElementById('new-empresa-situacao').value;
+            const regime = document.getElementById('new-empresa-regime').value;
+            const fechamento = document.getElementById('new-empresa-fechamento').value;
+            const dataInativacao = document.getElementById('new-empresa-data-inativacao').value;
+
+            if (!nome) {
+                showNotification('Por favor, digite o nome da empresa.', 'error');
+                return;
+            }
+
+            if (situacao === 'INATIVO' && !dataInativacao) {
+                showNotification('Por favor, informe a data de inativação para empresas inativas.', 'error');
+                return;
+            }
+
+            const novoId = empresas.length > 0 ? Math.max(...empresas.map(e => e.id)) + 1 : 1;
+            
+            const novaEmpresa = {
+                id: novoId,
+                nome: nome,
+                cnpj: cnpj,
+                situacao: situacao,
+                regimeTributario: regime,
+                fechamento: fechamento,
+                dataInativacao: situacao === 'INATIVO' ? dataInativacao : null,
+                entregaveis: {},
+                comentarios: {}
+            };
+
+            // Inicializar entregáveis
+            for (let ano = 2025; ano <= 2030; ano++) {
+                const entregaveisIniciais = {};
+                const comentariosIniciais = {};
+                
+                meses.forEach(mes => {
+                    entregaveisIniciais[mes] = '-';
+                    comentariosIniciais[mes] = '';
+                });
+
+                novaEmpresa.entregaveis[ano] = entregaveisIniciais;
+                novaEmpresa.comentarios[ano] = comentariosIniciais;
+            }
+
+            empresas.push(novaEmpresa);
+            
+            addAuditLog('empresa', 'create', {
+                antes: null,
+                depois: { ...novaEmpresa }
+            });
+
+            loadEmpresas();
+            loadEntregaveis();
+            updateStats();
+            loadResumoMensal();
+            updateCharts();
+            hideAddEmpresa();
+            showNotification('Empresa adicionada com sucesso!', 'success');
+            addActivityLog('EMPRESA', `Criou empresa: ${nome}`);
+        }
+
+        function editEmpresa(id) {
+            const empresa = empresas.find(e => e.id === id);
+            if (empresa) {
+                currentEditEmpresa = { ...empresa };
+                document.getElementById('edit-empresa-cnpj').value = empresa.cnpj || '';
+                document.getElementById('edit-empresa-nome').value = empresa.nome;
+                document.getElementById('edit-empresa-situacao').value = empresa.situacao;
+                document.getElementById('edit-empresa-regime').value = empresa.regimeTributario;
+                document.getElementById('edit-empresa-fechamento').value = empresa.fechamento;
+                document.getElementById('edit-empresa-data-inativacao').value = empresa.dataInativacao || '';
+                
+                const container = document.getElementById('edit-data-inativacao-container');
+                if (empresa.situacao === 'INATIVO') {
+                    container.classList.remove('hidden');
+                } else {
+                    container.classList.add('hidden');
+                }
+
+                setupSituacaoChangeListener('edit-empresa-situacao', 'edit-data-inativacao-container');
+                document.getElementById('edit-empresa-modal').classList.remove('hidden');
+            }
+        }
+
+        function closeEditEmpresaModal() {
+            document.getElementById('edit-empresa-modal').classList.add('hidden');
+            currentEditEmpresa = null;
+        }
+
+        function saveEditEmpresa() {
+            if (currentEditEmpresa) {
+                const empresa = empresas.find(e => e.id === currentEditEmpresa.id);
+                const empresaAntes = { ...empresa };
+                
+                const situacao = document.getElementById('edit-empresa-situacao').value;
+                const dataInativacao = document.getElementById('edit-empresa-data-inativacao').value;
+
+                if (situacao === 'INATIVO' && !dataInativacao) {
+                    showNotification('Por favor, informe a data de inativação para empresas inativas.', 'error');
+                    return;
+                }
+                
+                empresa.cnpj = document.getElementById('edit-empresa-cnpj').value.trim();
+                empresa.nome = document.getElementById('edit-empresa-nome').value.trim();
+                empresa.situacao = situacao;
+                empresa.regimeTributario = document.getElementById('edit-empresa-regime').value;
+                empresa.fechamento = document.getElementById('edit-empresa-fechamento').value;
+                empresa.dataInativacao = situacao === 'INATIVO' ? dataInativacao : null;
+                
+                addAuditLog('empresa', 'update', {
+                    antes: empresaAntes,
+                    depois: { ...empresa }
+                });
+                
+                loadEmpresas();
+                loadEntregaveis();
+                updateStats();
+                updateCharts();
+                closeEditEmpresaModal();
+                showNotification('Empresa atualizada com sucesso!', 'success');
+                addActivityLog('EMPRESA', `Editou empresa: ${empresa.nome}`);
+            }
+        }
+
+        function deleteEmpresa(id) {
+            if (confirm('Tem certeza que deseja excluir esta empresa? Esta ação não pode ser desfeita.')) {
+                const empresa = empresas.find(e => e.id === id);
+                empresas = empresas.filter(e => e.id !== id);
+                
+                addAuditLog('empresa', 'delete', {
+                    antes: empresa,
+                    depois: null
+                });
+                
+                loadEmpresas();
+                loadEntregaveis();
+                updateStats();
+                loadResumoMensal();
+                updateCharts();
+                showNotification('Empresa excluída com sucesso!', 'success');
+                addActivityLog('EMPRESA', `Excluiu empresa: ${empresa.nome}`);
+            }
+        }
+
+        function loadEmpresas() {
+            const tbody = document.getElementById('empresas-tbody');
+            if (!tbody) return;
+            
+            tbody.innerHTML = '';
+
+            empresas.forEach(empresa => {
+                const row = document.createElement('tr');
+                const isInativa = empresa.situacao === 'INATIVO';
+                row.className = `hover:bg-gray-50 transition-colors ${isInativa ? 'empresa-inativa' : ''}`;
+                
+                let statusDisplay = empresa.situacao;
+                if (empresa.situacao === 'INATIVO' && empresa.dataInativacao) {
+                    const dataFormatada = new Date(empresa.dataInativacao).toLocaleDateString('pt-BR');
+                    statusDisplay = `INATIVO (${dataFormatada})`;
+                }
+
+                row.innerHTML = `
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="flex items-center">
+                            <i class="fas fa-building ${isInativa ? 'text-gray-400' : 'text-verde-escuro'} mr-3"></i>
+                            <div class="text-sm font-medium ${isInativa ? 'text-gray-500' : 'text-gray-900'}">${empresa.nome}</div>
+                        </div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${empresa.cnpj || 'Não informado'}</td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full ${empresa.situacao === 'ATIVO' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}">
+                            ${statusDisplay}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm ${isInativa ? 'text-gray-500' : 'text-gray-900'}">${empresa.regimeTributario}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm ${isInativa ? 'text-gray-500' : 'text-gray-900'}">${empresa.fechamento}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                        <div class="flex items-center gap-2">
+                            <button onclick="editEmpresa(${empresa.id})" class="text-verde-limao hover:opacity-70 transition-all" title="Editar empresa">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button onclick="showTab('entregaveis')" class="text-azul-neon hover:opacity-70 transition-all" title="Ver entregáveis">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                            <button onclick="deleteEmpresa(${empresa.id})" class="text-red-600 hover:text-red-900 transition-all" title="Excluir empresa">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        // ===== FUNÇÕES DE ENTREGÁVEIS =====
+        function loadEntregaveis() {
+            const tbody = document.getElementById('entregaveis-tbody');
+            if (!tbody) return;
+            
+            tbody.innerHTML = '';
+            checkEmpresasInativas();
+
+            empresas.forEach(empresa => {
+                const row = document.createElement('tr');
+                const bloqueioInfo = getEmpresaBloqueioInfo(empresa, currentYear);
+                const isEmpresaInativa = empresa.situacao === 'INATIVO';
+                
+                row.className = `hover:bg-gray-50 transition-colors ${isEmpresaInativa ? 'empresa-inativa' : ''}`;
+                
+                let rowHTML = `
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="flex items-center">
+                            <i class="fas fa-building ${isEmpresaInativa ? 'text-gray-400' : 'text-verde-escuro'} mr-2"></i>
+                            <div class="text-sm font-medium max-w-xs ${isEmpresaInativa ? 'text-gray-500' : 'text-gray-900'}">
+                                <div class="truncate">${empresa.nome}</div>
+                                <div class="text-xs font-normal ${isEmpresaInativa ? 'text-gray-400' : 'text-gray-500'} mt-1">
+                                    ${empresa.regimeTributario}
+                                    ${isEmpresaInativa && empresa.dataInativacao ? 
+                                        `<br><span class="text-red-500">Inativa desde ${new Date(empresa.dataInativacao).toLocaleDateString('pt-BR')}</span>` : 
+                                        ''
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+                `;
+
+                // Inicializar entregáveis se não existirem
+                if (!empresa.entregaveis[currentYear]) {
+                    empresa.entregaveis[currentYear] = {};
+                    empresa.comentarios[currentYear] = {};
+                    meses.forEach(mes => {
+                        empresa.entregaveis[currentYear][mes] = '-';
+                        empresa.comentarios[currentYear][mes] = '';
+                    });
+                }
+
+                meses.forEach(mes => {
+                    const isBlocked = isMonthBlockedForCompany(empresa, currentYear, mes);
+                    const currentStatus = empresa.entregaveis[currentYear][mes] || 'PENDENTE';
+                    
+                    let cellClass = 'px-3 py-4 whitespace-nowrap text-center';
+                    if (isBlocked) {
+                        cellClass += ' entregavel-bloqueado';
+                    }
+                    
+                    rowHTML += `
+                        <td class="${cellClass}">
+                            <div class="flex flex-col items-center gap-1">
+                                ${isBlocked ? 
+                                    `<div class="text-xs px-2 py-1 rounded border bg-gray-200 text-gray-500 cursor-not-allowed" title="Empresa inativa - entregáveis bloqueados">
+                                        BLOQUEADO
+                                    </div>` :
+                                    `<select onchange="updateEntregavel(${empresa.id}, '${mes}', this.value)" 
+                                            class="text-xs px-2 py-1 rounded border focus:ring-2 focus:ring-verde-limao bg-white text-gray-700">
+                                        ${statusOptions.map(status => 
+                                            `<option value="${status}" ${currentStatus === status ? 'selected' : ''}>${status}</option>`
+                                        ).join('')}
+                                    </select>`
+                                }
+                                <button onclick="openCommentModal(${empresa.id}, '${mes}')" 
+                                        class="p-1 rounded-full hover:bg-gray-100 transition-colors ${empresa.comentarios[currentYear][mes] ? 'text-blue-600' : 'text-gray-400'} ${isBlocked ? 'opacity-50 cursor-not-allowed' : ''}" 
+                                        title="${isBlocked ? 'Empresa inativa - comentários bloqueados' : (empresa.comentarios[currentYear][mes] ? 'Ver/Editar comentário' : 'Adicionar comentário')}"
+                                        ${isBlocked ? 'disabled' : ''}>
+                                    <i class="fas fa-comment text-xs"></i>
+                                </button>
+                            </div>
+                        </td>
+                    `;
+                });
+
+                row.innerHTML = rowHTML;
+                tbody.appendChild(row);
+            });
+
+            document.getElementById('current-year-display').textContent = currentYear;
+        }
+
+        function checkEmpresasInativas() {
+            const avisoContainer = document.getElementById('aviso-empresas-inativas');
+            const avisoTexto = document.getElementById('aviso-empresas-texto');
+            
+            if (!avisoContainer || !avisoTexto) return;
+            
+            const empresasComBloqueio = empresas.filter(empresa => {
+                const bloqueioInfo = getEmpresaBloqueioInfo(empresa, currentYear);
+                return bloqueioInfo.temBloqueio;
+            });
+
+            if (empresasComBloqueio.length > 0) {
+                let textoAviso = `${empresasComBloqueio.length} empresa(s) tem entregáveis bloqueados em ${currentYear}:`;
+                empresasComBloqueio.forEach(empresa => {
+                    const bloqueioInfo = getEmpresaBloqueioInfo(empresa, currentYear);
+                    textoAviso += `<br>• <strong>${empresa.nome}</strong> - inativa desde ${new Date(empresa.dataInativacao).toLocaleDateString('pt-BR')}`;
+                    if (bloqueioInfo.mesInativacao) {
+                        textoAviso += ` (bloqueada a partir de ${bloqueioInfo.mesInativacao})`;
+                    }
+                });
+                
+                avisoTexto.innerHTML = textoAviso;
+                avisoContainer.classList.remove('hidden');
+            } else {
+                avisoContainer.classList.add('hidden');
+            }
+        }
+
+        function updateEntregavel(empresaId, mes, novoStatus) {
+            const empresa = empresas.find(e => e.id === empresaId);
+            if (empresa) {
+                if (isMonthBlockedForCompany(empresa, currentYear, mes)) {
+                    showNotification('Não é possível alterar entregáveis para empresa inativa neste período.', 'error');
+                    loadEntregaveis();
+                    return;
+                }
+
+                const statusAntes = empresa.entregaveis[currentYear] ? empresa.entregaveis[currentYear][mes] : '-';
+                
+                if (!empresa.entregaveis[currentYear]) {
+                    empresa.entregaveis[currentYear] = {};
+                }
+                
+                empresa.entregaveis[currentYear][mes] = novoStatus;
+                
+                addAuditLog('entregavel', 'update', {
+                    empresa_id: empresaId,
+                    empresa_nome: empresa.nome,
+                    ano: currentYear,
+                    mes: mes,
+                    antes: statusAntes,
+                    depois: novoStatus
+                });
+                
+                updateStats();
+                loadResumoMensal();
+                updateCharts();
+                
+                showNotification(`Status atualizado: ${empresa.nome} - ${mes.toUpperCase()} → ${novoStatus}`, 'success');
+                addActivityLog('ENTREGÁVEL', `Atualizou ${empresa.nome} - ${mes}: ${novoStatus}`);
+            }
+        }
+
+        // ===== FUNÇÕES DE COMENTÁRIOS =====
+        function openCommentModal(empresaId, mes) {
+            const empresa = empresas.find(e => e.id === empresaId);
+            if (empresa) {
+                if (isMonthBlockedForCompany(empresa, currentYear, mes)) {
+                    showNotification('Não é possível editar comentários para empresa inativa neste período.', 'error');
+                    return;
+                }
+
+                if (!empresa.comentarios[currentYear]) {
+                    empresa.comentarios[currentYear] = {};
+                    meses.forEach(m => empresa.comentarios[currentYear][m] = '');
+                }
+
+                currentComment = {
+                    empresaId: empresaId,
+                    mes: mes,
+                    ano: currentYear,
+                    comentario: empresa.comentarios[currentYear][mes] || ''
+                };
+                
+                document.getElementById('comment-month').textContent = `${mes.toUpperCase()} ${currentYear}`;
+                document.getElementById('comment-text').value = currentComment.comentario;
+                document.getElementById('comment-modal').classList.remove('hidden');
+            }
+        }
+
+        function closeCommentModal() {
+            document.getElementById('comment-modal').classList.add('hidden');
+            currentComment = { empresaId: null, mes: '', comentario: '', ano: 2025 };
+        }
+
+        function saveComment() {
+            const comentario = document.getElementById('comment-text').value.trim();
+            const empresa = empresas.find(e => e.id === currentComment.empresaId);
+            
+            if (empresa) {
+                if (!empresa.comentarios[currentComment.ano]) {
+                    empresa.comentarios[currentComment.ano] = {};
+                }
+                
+                const comentarioAntes = empresa.comentarios[currentComment.ano][currentComment.mes] || '';
+                empresa.comentarios[currentComment.ano][currentComment.mes] = comentario;
+                
+                addAuditLog('entregavel', 'comment', {
+                    empresa_id: currentComment.empresaId,
+                    empresa_nome: empresa.nome,
+                    ano: currentComment.ano,
+                    mes: currentComment.mes,
+                    antes: comentarioAntes,
+                    depois: comentario
+                });
+                
+                loadEntregaveis();
+                closeCommentModal();
+                showNotification('Comentário salvo!', 'success');
+                addActivityLog('COMENTÁRIO', `Adicionou comentário para ${empresa.nome} - ${currentComment.mes}`);
+            }
+        }
+
+        function updateStats() {
+            const stats = calculateStats();
+            
+            document.getElementById('stat-no-prazo').textContent = stats['NO PRAZO'];
+            document.getElementById('stat-concluido').textContent = stats['CONCLUÍDO'];
+            document.getElementById('stat-pendente').textContent = stats['PENDENTE'];
+            document.getElementById('stat-atrasado').textContent = stats['ATRASADO'];
+            document.getElementById('stat-sem-movimento').textContent = stats['SEM MOVIMENTO'];
+            
+            const empresasAtivasNoAno = empresas.filter(e => isEmpresaAtivaNoAno(e, currentYear));
+            document.getElementById('total-empresas').textContent = empresas.length;
+            document.getElementById('empresas-ativas').textContent = empresasAtivasNoAno.length;
+            
+            const totalParaCalculo = stats['NO PRAZO'] + stats['CONCLUÍDO'] + stats['PENDENTE'] + stats['ATRASADO'];
+            const concluidos = stats['NO PRAZO'] + stats['CONCLUÍDO'];
+            const percentual = totalParaCalculo > 0 ? Math.round((concluidos / totalParaCalculo) * 100) : 0;
+            document.getElementById('taxa-cumprimento').textContent = `${percentual}%`;
+        }
+
+        function loadResumoMensal() {
+            const container = document.getElementById('resumo-cards');
+            if (!container) return;
+            
+            container.innerHTML = '';
+
+            meses.forEach((mes, index) => {
+                const entregaveisMes = {};
+                
+                empresas.forEach(empresa => {
+                    if (isEmpresaAtivaNoAno(empresa, currentYear) && 
+                        !isMonthBlockedForCompany(empresa, currentYear, mes) && 
+                        empresa.entregaveis[currentYear]) {
+                        const status = empresa.entregaveis[currentYear][mes];
+                        entregaveisMes[status] = (entregaveisMes[status] || 0) + 1;
+                    }
+                });
+
+                const card = document.createElement('div');
+                card.className = 'modern-card hover-scale p-4 rounded-xl cursor-pointer transition-all';
+                card.onclick = () => showMonthDetails(mes, index);
+                
+                const totalParaPercentual = (entregaveisMes['NO PRAZO'] || 0) + 
+                                          (entregaveisMes['CONCLUÍDO'] || 0) + 
+                                          (entregaveisMes['PENDENTE'] || 0) + 
+                                          (entregaveisMes['ATRASADO'] || 0);
+                const concluidos = (entregaveisMes['CONCLUÍDO'] || 0) + (entregaveisMes['NO PRAZO'] || 0);
+                const percentage = totalParaPercentual > 0 ? Math.round((concluidos / totalParaPercentual) * 100) : 0;
+                
+                card.innerHTML = `
+                    <div class="text-center">
+                        <p class="font-semibold uppercase mb-2 text-gray-900">${mesesNomes[index]}</p>
+                        <div class="text-2xl font-bold text-verde-escuro mb-2">${percentage}%</div>
+                        <div class="text-xs text-gray-600 mb-3">Taxa de Sucesso</div>
+                        <div class="space-y-1">
+                            ${(entregaveisMes['-'] || 0) > 0 ? `
+                                <div class="flex justify-between text-xs">
+                                    <span class="w-3 h-3 rounded-full bg-gray-300 inline-block"></span>
+                                    <span class="flex-1 text-left ml-2">Vazio</span>
+                                    <span class="font-medium">${entregaveisMes['-'] || 0}</span>
+                                </div>
+                            ` : ''}
+                            <div class="flex justify-between text-xs">
+                                <span class="w-3 h-3 rounded-full bg-green-500 inline-block"></span>
+                                <span class="flex-1 text-left ml-2">No Prazo</span>
+                                <span class="font-medium">${entregaveisMes['NO PRAZO'] || 0}</span>
+                            </div>
+                            <div class="flex justify-between text-xs">
+                                <span class="w-3 h-3 rounded-full bg-blue-500 inline-block"></span>
+                                <span class="flex-1 text-left ml-2">Concluído</span>
+                                <span class="font-medium">${entregaveisMes['CONCLUÍDO'] || 0}</span>
+                            </div>
+                            <div class="flex justify-between text-xs">
+                                <span class="w-3 h-3 rounded-full bg-amber-500 inline-block"></span>
+                                <span class="flex-1 text-left ml-2">Pendente</span>
+                                <span class="font-medium">${entregaveisMes['PENDENTE'] || 0}</span>
+                            </div>
+                            <div class="flex justify-between text-xs">
+                                <span class="w-3 h-3 rounded-full bg-red-500 inline-block"></span>
+                                <span class="flex-1 text-left ml-2">Atrasado</span>
+                                <span class="font-medium">${entregaveisMes['ATRASADO'] || 0}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function showMonthDetails(mes, index) {
+            showNotification(`Detalhes de ${mesesNomes[index]} ${currentYear} - Sistema colaborativo ativo!`, 'info');
+        }
+
+        // ===== FUNÇÕES DE GRÁFICOS =====
+        function createCharts() {
+            createRegimeChart();
+            createStatusChart();
+        }
+
+        function createRegimeChart() {
+            const ctx = document.getElementById('regimeChart');
+            if (!ctx) return;
+            
+            const regimeStats = calculateRegimeStats();
+            
+            if (regimeChart) regimeChart.destroy();
+            
+            const cores = {
+                'SIMPLES NACIONAL': '#234F19',
+                'LUCRO PRESUMIDO': '#4A7A41',
+                'LUCRO REAL': '#56DE3E',
+                'IMUNE': '#1DF0DA'
+            };
+            
+            const total = Object.values(regimeStats).reduce((a, b) => a + b, 0);
+            const labelsComPercentual = Object.keys(regimeStats).map(regime => {
+                const count = regimeStats[regime];
+                const percentual = total > 0 ? Math.round((count / total) * 100) : 0;
+                return `${regime} (${percentual}%)`;
+            });
+            
+            regimeChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labelsComPercentual,
+                    datasets: [{
+                        data: Object.values(regimeStats),
+                        backgroundColor: Object.keys(regimeStats).map(regime => cores[regime] || '#757575'),
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                usePointStyle: true,
+                                padding: 20
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function createStatusChart() {
+            const ctx = document.getElementById('statusChart');
+            if (!ctx) return;
+            
+            const stats = calculateStats();
+            
+            if (statusChart) statusChart.destroy();
+            
+            const relevantStats = {
+                'NO PRAZO': stats['NO PRAZO'],
+                'ATRASADO': stats['ATRASADO'],
+                'PENDENTE': stats['PENDENTE'],
+                'CONCLUÍDO': stats['CONCLUÍDO'],
+                'SEM MOVIMENTO': stats['SEM MOVIMENTO']
+            };
+            
+            const total = Object.values(relevantStats).reduce((a, b) => a + b, 0);
+            const labelsComPercentual = Object.keys(relevantStats).map(status => {
+                const count = relevantStats[status];
+                const percentual = total > 0 ? Math.round((count / total) * 100) : 0;
+                return `${status} (${percentual}%)`;
+            });
+            
+            statusChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labelsComPercentual,
+                    datasets: [{
+                        data: Object.values(relevantStats),
+                        backgroundColor: [
+                            '#2E7D32',
+                            '#D32F2F',
+                            '#F9A825',
+                            '#1976D2',
+                            '#757575'
+                        ],
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                usePointStyle: true,
+                                padding: 20
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateCharts() {
+            if (regimeChart) createRegimeChart();
+            if (statusChart) createStatusChart();
+        }
+
+        function gerarRelatorio() {
+            const mes = document.getElementById('relatorio-mes').value;
+            const ano = parseInt(document.getElementById('relatorio-ano').value);
+            const mesIndex = meses.indexOf(mes);
+            const mesNome = mesesNomes[mesIndex];
+
+            const container = document.getElementById('relatorio-conteudo');
+            const resultado = document.getElementById('relatorio-resultado');
+            
+            if (!container || !resultado) return;
+            
+            const empresasValidas = empresas.filter(empresa => {
+                return !isMonthBlockedForCompany(empresa, ano, mes);
+            });
+            
+            let relatorioHTML = `
+                <div class="text-center mb-6">
+                    <h2 class="text-2xl font-bold text-verde-escuro mb-2">Relatório de Entregáveis</h2>
+                    <h3 class="text-xl text-verde-medio">${mesNome} ${ano}</h3>
+                    <div class="mt-4 text-sm text-gray-600">
+                        <div>Gerado em: ${formatDate(new Date())}</div>
+                        <div>Por: ${currentUser.nome}</div>
+                        <div>Empresas Ativas: ${empresasValidas.length}</div>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full border-collapse border border-gray-300">
+                        <thead>
+                            <tr class="bg-verde-escuro text-white">
+                                <th class="border border-gray-300 px-4 py-2 text-left">Empresa</th>
+                                <th class="border border-gray-300 px-4 py-2 text-left">CNPJ</th>
+                                <th class="border border-gray-300 px-4 py-2 text-left">Regime Tributário</th>
+                                <th class="border border-gray-300 px-4 py-2 text-center">Status</th>
+                                <th class="border border-gray-300 px-4 py-2 text-left">Comentário</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+
+            empresasValidas.forEach((empresa, index) => {
+                const status = empresa.entregaveis[ano] ? empresa.entregaveis[ano][mes] : '-';
+                const comentario = (empresa.comentarios[ano] && empresa.comentarios[ano][mes]) ? empresa.comentarios[ano][mes] : '-';
+                
+                relatorioHTML += `
+                    <tr class="${index % 2 === 0 ? 'bg-gray-50' : 'bg-white'}">
+                        <td class="border border-gray-300 px-4 py-2">${empresa.nome}</td>
+                        <td class="border border-gray-300 px-4 py-2">${empresa.cnpj || 'Não informado'}</td>
+                        <td class="border border-gray-300 px-4 py-2">${empresa.regimeTributario}</td>
+                        <td class="border border-gray-300 px-4 py-2 text-center">${status}</td>
+                        <td class="border border-gray-300 px-4 py-2">${comentario}</td>
+                    </tr>
+                `;
+            });
+
+            relatorioHTML += '</tbody></table></div>';
+
+            const stats = {};
+            empresasValidas.forEach(empresa => {
+                if (empresa.entregaveis[ano]) {
+                    const status = empresa.entregaveis[ano][mes];
+                    stats[status] = (stats[status] || 0) + 1;
+                }
+            });
+
+            relatorioHTML += '<div class="grid grid-cols-2 md:grid-cols-5 gap-4 mt-6">';
+            
+            statusOptions.forEach(status => {
+                const count = stats[status] || 0;
+                const percentage = empresasValidas.length > 0 ? Math.round((count / empresasValidas.length) * 100) : 0;
+                relatorioHTML += `
+                    <div class="text-center p-4 border border-gray-300 rounded">
+                        <div class="text-2xl font-bold">${count}</div>
+                        <div class="text-sm font-medium">${status}</div>
+                        <div class="text-xs text-gray-500">${percentage}%</div>
+                    </div>
+                `;
+            });
+
+            relatorioHTML += '</div>';
+
+            const empresasInativas = empresas.filter(empresa => 
+                isMonthBlockedForCompany(empresa, ano, mes)
+            );
+
+            if (empresasInativas.length > 0) {
+                relatorioHTML += `
+                    <div class="mt-6 p-4 bg-yellow-100 border border-yellow-400 rounded">
+                        <h4 class="font-semibold text-yellow-800 mb-2">Empresas Inativas no Período</h4>
+                        <p class="text-sm text-yellow-700 mb-2">
+                            ${empresasInativas.length} empresa(s) estava(m) inativa(s) em ${mesNome} ${ano}:
+                        </p>
+                        <ul class="text-sm text-yellow-600">
+                `;
+                
+                empresasInativas.forEach(empresa => {
+                    relatorioHTML += `
+                        <li>• ${empresa.nome} - Inativa desde ${new Date(empresa.dataInativacao).toLocaleDateString('pt-BR')}</li>
+                    `;
+                });
+
+                relatorioHTML += '</ul></div>';
+            }
+
+            relatorioHTML += `
+                <div class="mt-8 text-center text-sm text-gray-500 border-t pt-4">
+                    <div class="font-semibold">Sistema de Controle de Contabilização</div>
+                    <div>Relatório gerado automaticamente em ${new Date().toLocaleString('pt-BR')}</div>
+                    <div>Usuário: ${currentUser.nome} | Sessão: ${sessionId}</div>
+                </div>
+            `;
+
+            container.innerHTML = relatorioHTML;
+            resultado.classList.remove('hidden');
+            resultado.scrollIntoView({ behavior: 'smooth' });
+            
+            addActivityLog('RELATÓRIO', `Gerou relatório de ${mesNome} ${ano}`);
+        }
+
+        function imprimirRelatorio() {
+            window.print();
+            addActivityLog('RELATÓRIO', 'Imprimiu relatório');
+        }
+
+        // ===== FUNÇÕES AUXILIARES =====
+        function updateUserAvatar(user) {
+            const avatar = document.getElementById('user-avatar');
+            if (avatar) {
+                avatar.innerHTML = generateInitials(user.nome);
+                avatar.className = 'avatar status-online';
+            }
+        }
+
+        function showNotification(message, type = 'success') {
+            const notification = document.createElement('div');
+            notification.className = `fixed top-16 right-4 z-50 px-4 py-3 rounded-xl shadow-lg text-white fade-in ${
+                type === 'success' ? 'bg-green-500' : 
+                type === 'error' ? 'bg-red-500' : 
+                type === 'warning' ? 'bg-amber-500' : 'bg-blue-500'
+            }`;
+            notification.innerHTML = `
+                <div class="flex items-center">
+                    <i class="fas fa-${type === 'success' ? 'check' : type === 'error' ? 'times' : type === 'warning' ? 'exclamation' : 'info'} mr-2"></i>
+                    ${message}
+                </div>
+            `;
+            
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.style.opacity = '0';
+                setTimeout(() => {
+                    if (notification.parentNode) {
+                        notification.parentNode.removeChild(notification);
+                    }
+                }, 300);
+            }, 4000);
+        }
+
+        // ===== EVENT LISTENERS =====
+        document.addEventListener('DOMContentLoaded', function() {
+            // Login form
+            document.getElementById('login-form').addEventListener('submit', function(e) {
+                e.preventDefault();
+                performLogin();
+            });
+
+            // Toggle password visibility
+            document.getElementById('toggle-password').addEventListener('click', function() {
+                const passwordInput = document.getElementById('password');
+                const icon = this.querySelector('i');
+                
+                if (passwordInput.type === 'password') {
+                    passwordInput.type = 'text';
+                    icon.className = 'fas fa-eye-slash';
+                } else {
+                    passwordInput.type = 'password';
+                    icon.className = 'fas fa-eye';
+                }
+            });
+
+            // CNPJ formatting
+            const cnpjInput = document.getElementById('new-empresa-cnpj');
+            if (cnpjInput) {
+                cnpjInput.addEventListener('input', function() {
+                    this.value = formatCNPJ(this.value);
+                });
+            }
+
+            // User menu toggle
+            document.getElementById('user-menu-btn').addEventListener('click', function() {
+                const dropdown = document.getElementById('user-dropdown');
+                dropdown.classList.toggle('hidden');
+            });
+
+            // Close dropdown when clicking outside
+            document.addEventListener('click', function(e) {
+                const userMenu = document.getElementById('user-menu-btn');
+                const dropdown = document.getElementById('user-dropdown');
+                
+                if (userMenu && dropdown && !userMenu.contains(e.target) && !dropdown.contains(e.target)) {
+                    dropdown.classList.add('hidden');
+                }
+            });
+
+            // Close modals when clicking outside
+            document.addEventListener('click', function(e) {
+                if (e.target.id === 'comment-modal') {
+                    closeCommentModal();
+                }
+                if (e.target.id === 'edit-empresa-modal') {
+                    closeEditEmpresaModal();
+                }
+                if (e.target.id === 'edit-usuario-modal') {
+                    closeEditUsuarioModal();
+                }
+            });
+
+            // Logout button
+            document.getElementById('logout-btn').addEventListener('click', logout);
+
+            // Filtros de ano
+            const filterAno = document.getElementById('filter-ano-entregaveis');
+            if (filterAno) {
+                filterAno.addEventListener('change', function() {
+                    currentYear = parseInt(this.value);
+                    loadEntregaveis();
+                    updateStats();
+                    loadResumoMensal();
+                    updateCharts();
+                });
+            }
+
+            const anoResumo = document.getElementById('ano-resumo');
+            if (anoResumo) {
+                anoResumo.addEventListener('change', function() {
+                    currentYear = parseInt(this.value);
+                    loadResumoMensal();
+                    updateStats();
+                    updateCharts();
+                });
+            }
+
+            // Setup search and filters
+            setupSearchAndFilters();
+
+            // Logo upload listener
+            const logoUpload = document.getElementById('logo-upload');
+            if (logoUpload) {
+                logoUpload.addEventListener('change', function(event) {
+                    const file = event.target.files[0];
+                    if (file) {
+                        if (file.size > 2 * 1024 * 1024) {
+                            showNotification('Arquivo muito grande. Tamanho máximo: 2MB', 'error');
+                            return;
+                        }
+                        
+                        if (!file.type.startsWith('image/')) {
+                            showNotification('Formato inválido. Use PNG, JPG ou GIF', 'error');
+                            return;
+                        }
+
+                        const reader = new FileReader();
+                        reader.onload = function(e) {
+                            const preview = document.getElementById('logo-preview');
+                            preview.innerHTML = `<img src="${e.target.result}" alt="Logo" class="w-full h-full object-cover rounded-lg">`;
+                            systemConfig.logo = e.target.result;
+                            
+                            addActivityLog('CONFIGURAÇÃO', 'Atualizou logo da empresa');
+                            showNotification('Logo carregado com sucesso!', 'success');
+                        };
+                        reader.readAsDataURL(file);
+                    }
+                });
+            }
+
+            // Keyboard shortcuts
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape') {
+                    closeCommentModal();
+                    closeEditEmpresaModal();
+                    closeEditUsuarioModal();
+                }
+            });
+
+            // Inicialização
+            initializeSystem();
+        });
+
+        function setupSearchAndFilters() {
+            // Search empresas
+            const searchEmpresas = document.getElementById('search-empresas');
+            if (searchEmpresas) {
+                searchEmpresas.addEventListener('input', function() {
+                    const searchTerm = this.value.toLowerCase();
+                    const rows = document.querySelectorAll('#empresas-tbody tr');
+                    
+                    rows.forEach(row => {
+                        const nome = row.querySelector('td:first-child .text-sm').textContent.toLowerCase();
+                        row.style.display = nome.includes(searchTerm) ? '' : 'none';
+                    });
+                });
+            }
+
+            // Filter empresas por status
+            const filterStatus = document.getElementById('filter-status');
+            if (filterStatus) {
+                filterStatus.addEventListener('change', function() {
+                    const filterValue = this.value;
+                    const rows = document.querySelectorAll('#empresas-tbody tr');
+                    
+                    rows.forEach(row => {
+                        if (filterValue === 'TODOS') {
+                            row.style.display = '';
+                        } else {
+                            const status = row.querySelector('td:nth-child(3) span').textContent.trim();
+                            row.style.display = status.includes(filterValue) ? '' : 'none';
+                        }
+                    });
+                });
+            }
+
+            // Search entregáveis
+            const searchEntregaveis = document.getElementById('search-entregaveis');
+            if (searchEntregaveis) {
+                searchEntregaveis.addEventListener('input', function() {
+                    const searchTerm = this.value.toLowerCase();
+                    const rows = document.querySelectorAll('#entregaveis-tbody tr');
+                    
+                    rows.forEach(row => {
+                        const nome = row.querySelector('td:first-child .truncate').textContent.toLowerCase();
+                        row.style.display = nome.includes(searchTerm) ? '' : 'none';
+                    });
+                });
+            }
+
+            // Search usuários
+            const searchUsuarios = document.getElementById('search-usuarios');
+            if (searchUsuarios) {
+                searchUsuarios.addEventListener('input', function() {
+                    const searchTerm = this.value.toLowerCase();
+                    const rows = document.querySelectorAll('#usuarios-tbody tr');
+                    
+                    rows.forEach(row => {
+                        const nome = row.querySelector('td:first-child .text-sm').textContent.toLowerCase();
+                        const email = row.querySelector('td:nth-child(2)').textContent.toLowerCase();
+                        const shouldShow = nome.includes(searchTerm) || email.includes(searchTerm);
+                        row.style.display = shouldShow ? '' : 'none';
+                    });
+                });
+            }
+
+            // Filter usuários por perfil
+            const filterPerfil = document.getElementById('filter-perfil');
+            if (filterPerfil) {
+                filterPerfil.addEventListener('change', function() {
+                    const filterValue = this.value;
+                    const rows = document.querySelectorAll('#usuarios-tbody tr');
+                    
+                    rows.forEach(row => {
+                        if (filterValue === 'TODOS') {
+                            row.style.display = '';
+                        } else {
+                            const perfil = row.querySelector('td:nth-child(3) span').textContent.trim();
+                            row.style.display = perfil === filterValue ? '' : 'none';
+                        }
+                    });
+                });
+            }
+
+            // Filter auditoria por recurso
+            const filterRecursoAuditoria = document.getElementById('filter-recurso-auditoria');
+            if (filterRecursoAuditoria) {
+                filterRecursoAuditoria.addEventListener('change', function() {
+                    const filterValue = this.value;
+                    const rows = document.querySelectorAll('#auditoria-tbody tr');
+                    
+                    rows.forEach(row => {
+                        if (filterValue === 'TODOS') {
+                            row.style.display = '';
+                        } else {
+                            const recurso = row.querySelector('td:nth-child(3) span').textContent.toLowerCase().trim();
+                            row.style.display = recurso === filterValue ? '' : 'none';
+                        }
+                    });
+                });
+            }
+        }
+
+        // ===== INICIALIZAÇÃO =====
+        function initializeSystem() {
+            updateOnlineUsersDisplay();
+            
+            console.log('Sistema de Controle de Contabilização Multi-usuário v2.0 carregado!');
+            console.log('Funcionalidades implementadas:');
+            console.log('   ✓ Sistema multi-usuário online');
+            console.log('   ✓ Credenciais formato @ancoraverde.com.br');
+            console.log('   ✓ Gerenciamento completo de usuários');
+            console.log('   ✓ Sistema de auditoria completo com exportação');
+            console.log('   ✓ Configurações da empresa e logo personalizado');
+            console.log('   ✓ Controle de sessões ativas');
+            console.log('   ✓ Gerenciamento de empresas e entregáveis');
+            console.log('   ✓ Interface moderna e responsiva');
+            console.log('   ✓ Relatórios detalhados com impressão');
+        }
+
+        // Simular conexão de usuários para demonstração
+        setTimeout(() => {
+            const demoUsers = [2, 3];
+            demoUsers.forEach(id => {
+                const user = usuarios.find(u => u.id === id);
+                if (user && Math.random() > 0.5) {
+                    updateUserOnlineStatus(id, true);
+                }
+            });
+        }, 2000);
+
+        // Atualizar status de conexão periodicamente
+        setInterval(() => {
+            activeUsers.forEach((user, userId) => {
+                const userObj = usuarios.find(u => u.id === userId);
+                if (userObj) {
+                    userObj.ultimaAtividade = new Date();
+                }
+            });
+            
+            updateOnlineUsersDisplay();
+        }, 30000);
+    </script>
+</body>
+</html>
